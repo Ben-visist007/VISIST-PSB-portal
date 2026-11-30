@@ -1,21 +1,22 @@
-// Isolated source workspace: verify day-plan grouping follows badges rather than levels.
+// Batch-scoped coach grouping: common missing skills, maximum three groups and drill targets.
 (async()=>{
  const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)],results=[];
- const assert=(name,ok)=>{results.push({name,passed:!!ok});if(!ok)throw Error(name);},click=s=>{const e=$(s);if(!e)throw Error('Missing '+s);e.click();},set=(s,v)=>{const e=$(s);e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}));},members=()=>all('[data-day-student]').map(e=>e.dataset.dayStudent),close=()=>click('#modal [data-act="closeRes"]');
+ const assert=(name,ok)=>{results.push({name,passed:!!ok});if(!ok)throw Error(name)},click=s=>{const e=$(s);if(!e)throw Error('Missing '+s);e.click()},role=id=>{click('#acctBtn');click('#acctMenu [data-id="'+id+'"]')},members=()=>all('[data-day-student]').map(e=>e.dataset.dayStudent),set=(s,v)=>{const e=$(s);e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}))};
  try{
-  click('#simBtn');click('#sim [data-act="stab"][data-t="rules"]');click('#sim [data-act="scenario"][data-s="dry"]');click('#sim [data-act="stab"][data-t="run"]');set('#simLvl','star');click('#sim [data-act="allpass"]');click('#sim [data-act="submitSim"]');close();click('#sim [data-act="stab"][data-t="rules"]');click('[name="lr"][value="count"]');click('#sim [data-act="closeSim"]');click('#nav [data-v="dayplan"]');
-  assert('Different displayed levels share the same missing Grip badge',ev(S('d0')).level!==ev(S('d1')).level&&all('.day-badge-group').length===1&&$('.day-badge-group').dataset.dayBadge==='grip'&&members().length===4);
-  assert('Groups are labelled by badge rather than level',!!$('.day-badge-group h2')&&(()=>{const label=$('.day-badge-group h2').cloneNode(true);label.querySelectorAll('[aria-hidden]').forEach(el=>el.remove());return label.textContent.trim()==='Grip Scout'})()&&!$('#main').textContent.includes('Spark group')&&!$('#main').textContent.includes('Star group'));
-  assert('Badge focus includes teaching standard and original badge artwork',$('.day-badge-standard').textContent.includes('Perfect grip')&&$('.day-badge-art img').src.includes('01-grip.png'));
-  assert('Player levels are context inside the same group',all('.day-badge-group .kid small').some(e=>e.textContent==='Scout')&&all('.day-badge-group .kid small').some(e=>e.textContent==='Spark'));
-  click('[data-act="absent"][data-id="d1"]');assert('Absent learner is excluded from badge teaching groups',members().length===3&&!members().includes('d1'));click('[data-act="absent"][data-id="d1"]');assert('Restored learner rejoins the shared badge group',members().length===4);
-  click('[data-day-student="d0"]');assert('Group player opens the existing profile',!$('#modal').hidden&&$('#modal h2').textContent==='Aarav Kumar');click('#modal [data-act="close"]');
-  const initial=members().join(',');click('#simBtn');click('#sim [data-act="stab"][data-t="rules"]');click('[name="lr"][value="tier"]');click('#sim [data-act="closeSim"]');assert('Level-rule changes do not rebucket unchanged badge gaps',members().join(',')===initial&&$('.day-badge-group').dataset.dayBadge==='grip');
-  click('#simBtn');click('#sim [data-act="stab"][data-t="run"]');set('#simLvl','spark');click('#sim [data-act="allpass"]');click('#sim [data-act="submitSim"]');close();click('#sim [data-act="closeSim"]');assert('Earned badges move the learner to their next missing badge group',all('.day-badge-group').length===2&&$('[data-day-badge="gripchange"] [data-day-student="d0"]')&&!$('[data-day-badge="grip"] [data-day-student="d0"]'));
-  assert('Each learner appears exactly once across the primary groups',members().length===4&&new Set(members()).size===4);
-  for(const level of ['scout','champ']){click('#simBtn');set('#simLvl',level);click('#sim [data-act="allpass"]');click('#sim [data-act="submitSim"]');close();click('#sim [data-act="closeSim"]');}
-  assert('All-badge learners remain visible for continued practice',!!$('.day-badge-complete')&&$('.day-badge-complete').textContent.includes('Aarav Kumar')&&!members().includes('d0'));
-  click('#acctBtn');click('#acctMenu [data-id="c2"]');click('#nav [data-v="dayplan"]');assert('A coach with no assigned learners has no invented badge groups',all('.day-badge-group').length===0&&$('#main').textContent.includes('Nobody marked present.'));
+  state=dryRun();state.students=state.students.slice(0,3);state.students.forEach((st,i)=>st.attempts=[{date:state.today,level:'spark',scores:Object.fromEntries(videosOf('spark').map(v=>[v.id,i===0||!v.id.startsWith(i===1?'airtoss.':'keeplift.')?95:0]))}]);invalidate();role('c1');click('#nav [data-v="dayplan"]');
+  assert('Mixed displayed levels share one common missing skill',ev(S('d0')).level!==ev(S('d1')).level&&all('.day-badge-group').length===1&&$('.day-badge-group').dataset.dayBadge==='gripchange'&&members().length===3);
+  assert('The common target is unassessed for every grouped player',members().every(id=>!ev(S(id)).sk.gripchange.earned&&!ev(S(id)).sk.gripchange.history.length));
+  assert('Grouping never exceeds three and lists each learner once',all('.day-badge-group').length<=3&&new Set(members()).size===members().length);
+  assert('Coach sees the drill and its teaching target',$('.coaching-drill-name').textContent.includes('Alternate air toss')&&$('.day-badge-standard').textContent===SK.gripchange.std);
+  assert('Original badge artwork is retained',$('.day-badge-art img').src.includes('05-grip-change.png'));
+  click('[data-act="absent"][data-id="d1"]');assert('Absent learners leave only the selected batch groups',!members().includes('d1')&&members().length===2);click('[data-act="absent"][data-id="d1"]');assert('Returning learner rejoins the shared focus',members().length===3);
+  click('[data-day-student="d0"]');assert('Player row opens its preserved profile',$('#modal h2').textContent==='Aarav Kumar');click('#modal [data-act="close"]');
+  role('admin');const added=saveBatch({name:'Later practice',coachId:'c1',venue:'mal',days:[1,3,5],start:'18:00',end:'19:00'});assert('A real second time slot can be added',added.ok);assert('Student batch assignment is explicit',assignStudentBatch('d2',added.batch.id));role('c1');click('#nav [data-v="dayplan"]');
+  assert('Default slot excludes the later-batch learner',members().length===2&&!members().includes('d2'));
+  set('#dayBatch',added.batch.id);assert('Switching slots changes the presence roster and groups',members().join(',')==='d2'&&all('[data-act="absent"]').length===1&&$('#main').textContent.includes('6 pm–7 pm'));
+  assert('Single-player actual session is not fabricated into a larger group',all('.day-badge-group').length===1&&members().length===1);
+  const st=S('d2');st.attempts=LEVELS.map(L=>({date:state.today,level:L.id,scores:Object.fromEntries(videosOf(L.id).map(v=>[v.id,95]))}));invalidate();render();assert('Completed learners retain continued practice within the three-group cap',all('.day-badge-group').length<=3&&members().join(',')==='d2'&&!!$('.day-badge-complete')&&all('[data-day-kind="continued-practice"]').length===1);
+  click('[data-act="absent"][data-id="d2"]');assert('Empty selected session shows no invented groups',members().length===0&&all('.day-badge-group').length===0&&$('#main').textContent.includes('Nobody marked present'));
   return {passed:results.length,failed:0,results};
  }catch(error){return {passed:results.filter(r=>r.passed).length,failed:1,error:error.message,results};}
 })();

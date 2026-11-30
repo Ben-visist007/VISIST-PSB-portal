@@ -142,11 +142,41 @@ function seeded(){
       if(attend){st.attempts.push({date:day,level:L.id,scores:genScores(st,L.id,day,r)});s.done[day]=true}}}
   for(const st of students){const e=evaluate(st);st.notified=e.timeline.filter(t=>t.date<'2026-11-13').map(t=>t.kind+':'+t.id)}
   s.log.push({date:'2026-11-17',kind:'info',text:'Loaded seeded academy: 18 students, assessment history from Aug 28 to Nov 13.'});
-  return withBatches(s)}
+  return withTestingStudents(withBatches(s))}
 function dryRun(){
   const base=[['Aarav Kumar',8,84,null],['Diya Nair',7,72,'airtoss'],['Kabir Singh',9,63,'grip'],['Myra Reddy',6,77,null]];
   const students=base.map(([name,age,ability,weak],i)=>({id:'d'+i,name,age,coachId:'c1',venue:'mal',joined:'2026-11-17',ability,weak,attempts:[],notified:[],note:''}));
   return withBatches({students,plans:{},done:{},today:'2026-11-17',log:[{date:'2026-11-17',kind:'info',text:'Dry run: 4 new athletes onboarded under Divya Shetty, all at 0 badges.'}]})}
+
+// Additional fictional learners exercise eligibility, shared teaching gaps and batch sizes.
+function withTestingStudents(academy){
+  const names=['Neel Varma','Riya Iyer','Karthik Bhat','Megha Kulkarni','Samarth Rao','Nandini Shah','Ishita Desai','Ayaan Patel','Pranav Shetty','Tanvi Joshi','Vedant Nair','Avni Menon',
+    'Shreya Patil','Dhruv Jain','Ananya Reddy','Vihaan Deshmukh','Sia Kapoor','Ritvik Hegde','Anvi Bansal','Yuvan Kumar','Mira Rao','Rohan Sethi','Aisha Mathew','Devika Pillai',
+    'Arnav Prasad','Sahana Pai','Vivaan Shah','Tanishka Rao','Nikhil Gowda','Reva Nair','Ishan Kulkarni','Pari Mehta','Manav Iyer','Kavya Shetty','Rudra Joshi','Aditi Nayak'];
+  const notes=['New starter','Practising a remaining foundation skill','Ready for current and plus-one assessments','Developing Champ skills','Final collection in progress','Needs focused support after repeated assessments','All skill badges complete'];
+  ['c1','c2','c3'].forEach((coachId,coachIndex)=>{
+    const batches=academy.batches.filter(batch=>batch.coachId===coachId);
+    for(let index=0;index<12;index++){
+      const batch=batches[index%batches.length],variant=index%7,foundations=skillsOf('spark');
+      const st={id:'test-'+coachId+'-'+String(index+1).padStart(2,'0'),name:names[coachIndex*12+index],age:6+(index+coachIndex)%8,
+        coachId,venue:batch.venue,batchId:batch.id,joined:variant===0?'2026-11-16':'2026-08-03',ability:[70,76,83,85,88,82,93][variant],
+        weak:variant===5?'shadow':variant===1?foundations[(index+coachIndex)%Math.max(1,foundations.length)]?.id||null:null,attempts:[],notified:[],note:notes[variant],sample:true};
+      const attempt=(level,date,failed=[])=>({date,level,scores:Object.fromEntries(videosOf(level).map(video=>[video.id,failed.includes(video.id.split('.')[0])?45:92])),batch:{...batch,days:[...batch.days]}});
+      if(variant===1)st.attempts.push(attempt('spark','2026-11-06',[st.weak]));
+      if(variant>=2)st.attempts.push(attempt('spark','2026-08-07'));
+      if(variant>=3)st.attempts.push(attempt('scout','2026-08-14'));
+      if(variant===3)st.attempts.push(attempt('star','2026-10-16',['drive']));
+      if(variant===4||variant===6)st.attempts.push(attempt('star','2026-08-21'));
+      if(variant===4)st.attempts.push(attempt('champ','2026-10-23',['rearcourt','bhflick']));
+      if(variant===5)for(const date of ['2026-08-21','2026-09-18','2026-10-16'])st.attempts.push(attempt('star',date,['shadow']));
+      if(variant===6)st.attempts.push(attempt('champ','2026-08-28'));
+      st.notified=evaluate(st).timeline.filter(item=>item.date<'2026-11-13').map(item=>item.kind+':'+item.id);
+      academy.students.push(st);
+    }
+  });
+  academy.log.unshift({date:academy.today,kind:'fixture',text:'Added 36 fictional test players across all coaches and training batches.'});
+  return academy;
+}
 
 /* ---------------- badge engine (pure) ---------------- */
 function levelMet(i,sk){

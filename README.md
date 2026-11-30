@@ -33,7 +33,7 @@ The previous manual Cleared/Not cleared form, result references, separate booked
 
 The simulator is a **non-modal side panel** operating on the same workspace. Its Assessment result, Onboard, Rules and Event log tabs retain the reference controls: AI-score sliders, Re-roll, All pass, Submit to AI scoring, prior skill, placement, threshold replay and count/column rule comparison. New submissions enforce the same current/plus-one, full-collection, batch and cleared-collection guards; importing/replaying existing history does not erase older records.
 
-**Seeded academy** uses the source’s eighteen players and their assessment history. **4-athlete dry run** uses Aarav Kumar, Diya Nair, Kabir Singh and Myra Reddy. The reference fixture clock starts on **17 November 2026** and advances through assessment events. Closing the simulator retains changes in the current workspace.
+**Seeded academy** retains the source’s 18 players and history, plus 36 additional fictional test profiles. **4-athlete dry run** uses Aarav Kumar, Diya Nair, Kabir Singh and Myra Reddy. The reference fixture clock starts on **17 November 2026** and advances through assessment events. Closing the simulator retains changes in the current workspace.
 
 All scores, video playback placeholders and family-sharing actions are simulated, as in the supplied HTML. There is no external evaluator, messaging service, authentication or server database.
 
@@ -63,4 +63,6 @@ npm test
 
 The active browser suites are `browser-workspace`, `browser-workspace-after-refresh`, `browser-workspace-responsive`, `browser-day-badges`, `browser-experience`, `browser-planner`, `browser-compact` and `browser-coaching-rules` in `tests/`. `coaching-logic.test.js` tests the pure algorithms. Run them only in an isolated browser session. The other browser scripts describe the retired controller and are not acceptance tests for this workspace.
 
-Latest verification: **131 unit/compatibility checks** and **574 active browser assertions** passed, covering full workflows, reload/storage, every role destination, responsive dialogs, all sixteen badge pop-ups, full-collection plus-one and cleared-level exclusion, batch administration, scoped assignments, completion/history and teaching-group drill targets.
+Latest verification: **132 unit/compatibility checks** and **346 targeted browser assertions** passed, covering full workflows, reload/storage, every role destination, responsive dialogs, all sixteen badge pop-ups, full-collection plus-one and cleared-level exclusion, batch administration, scoped assignments, completion/history and teaching-group drill targets.
+
+The default seeded academy includes **54 fictional players (18 per coach)**: the original 18 plus 36 additional test players across the five existing batches. Cases include new starters, different missing badges, Scout-to-Champ-skill plus-one candidates, repeated failures, final-collection learners and completed all-16-badge players. Refresh restores this expanded dataset; the four-athlete dry-run remains unchanged.

@@ -39,7 +39,7 @@ test('badge pace measures two badges in 30 days and skips newcomers and complete
  assert(read(c,'state.students.some(s=>badgePace(s).behind)'),'sample data includes students behind pace');
  assert(read(c,'state.students.filter(s=>badgePace(s).behind).every(s=>badgePace(s).n<2)'));
  run(c,"ui.role='admin';ui.view='students';ui.filter='pace'");const html=run(c,'vStudents()');
- assert.match(html,/behind badge pace/);
+ assert.match(html,/class="filter-chip" data-act="filter" data-f="all" aria-label="Remove filter: Behind pace"/);
 });
 
 test('month-on-month change and level-up chart use recent months',()=>{
@@ -122,4 +122,13 @@ test('Ask PSB answers about a player, a coach, venues, today’s teaching and th
  assert.equal(read(c,"agentParse('make me a sandwich').kind"),'unknown');
  assert(read(c,'agentFollowups("attention").length')>0);
  run(c,"ui.role='admin';ui.view='students';ui.prof={id:state.students[0].id,tab:'badges'}");assert.match(read(c,'agentSuggestions()[0]'),/^How is \w+ doing\?$/);
+});
+
+test('jumping from the overview offers a way back and shows the applied filter as a removable chip',()=>{
+ const c=load();run(c,"ui.role='admin';ui.view='overview';markBack();ui.view='students';ui.filter='attention';ui.venueF='ind'");
+ const html=run(c,'vStudents()');assert.match(html,/data-act="goBack">[\s\S]*Back to overview/);
+ assert.match(html,/aria-label="Remove filter: Needs attention"/);assert.match(html,/data-act="clearVenue" aria-label="Remove filter: Indiranagar"/);assert.match(html,/data-act="resetFilters"/);
+ run(c,"ui.backTo=null");assert.doesNotMatch(run(c,'vStudents()'),/data-act="goBack"/);
+ run(c,"ui.view='overview'");const ov=run(c,'vOverview()');
+ assert.doesNotMatch(ov,/Skill badges earned <span aria-hidden="true">↗/,'pop-up metrics carry no jump arrow');assert.match(ov,/class="go-arrow"/);
 });

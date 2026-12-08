@@ -1,68 +1,103 @@
 # VISIST × Padukone School of Badminton
 
-The portal retains the supplied **psb-skill-badges.html** award engine, role menus, source assessment history and simulator. Approved extensions provide batch-aware scheduling, full-collection plus-one eligibility and a maximum of three teaching groups per session. PSB branding, VISIST green and official level/badge artwork remain unchanged.
+The PSB academy portal, built on the Academy Assessment Portal's backend (SportsIntelligence `assetmgmt`). It always works with live data: sign in with the academy's Academy Assessment Portal account, and every change is saved to the backend.
+
+It keeps the supplied **psb-skill-badges.html** award engine, role menus and official level/badge artwork, and adds:
+- batch-aware scheduling
+- full-collection plus-one eligibility
+- at most three teaching groups per session
 
 ## Run
 
-```sh
-npm start
-```
+1. Set where the backend is in `js/config.js`: `window.PSB_CONFIG={apiBase:'https://<assetmgmt host>'}`. Leave `apiBase` empty if the portal is served from the same origin as the backend.
+2. Serve the folder with `npm start` (any static web server works). Python 3 and a modern browser are needed; there is no build step.
+3. Sign in with the academy admin account (role `enterprise_root_owner`). Other account types are refused.
 
-Open **http://127.0.0.1:4173/**. Python 3 and a modern browser are required. No installation or build step is needed. If port 4173 is occupied, check whether the portal is already running there.
+The backend needs the **academy-workspace module** (SportsIntelligence-backend, branch `feature/academy-workspace-psb`). `docs/backend-integration.md` lists every endpoint the portal uses.
+
+## What it does
+
+- **Sign-in:**
+  - The session survives reloads.
+  - Sign out is in the account menu and in Settings.
+- **Data from the backend:**
+  - Venues come from locations; coaches and players come from the academy endpoints.
+  - Batches, player profiles, badge history, settings, curriculum and activity come from `/assetmgmt/academy-workspace/*`.
+- **Saving:** every change saves automatically.
+  - **New players** need a parent's mobile, date of birth and gender.
+  - **New coaches** need a mobile number.
+  - Both are created in the Academy Assessment backend, so they also appear in the coach app.
+- **Booking:**
+  - Booking a player creates an assessment at that venue and date, using the recording module linked to the level in Settings, and adds the player.
+  - Removing the last player deletes that empty PSB-created day, but only while nothing has been recorded on it.
+- **Assessment day** (the **Open day** button on a planner venue, the same flow as the Academy Assessment Portal):
+  - **Players:** the roster, the recording coach, and links to the SmartAssessments app, which coaches use to record.
+  - **Attendance:** mark players Present or Absent, then close attendance. This locks the roster and opens recording. Absent players can be booked onto the next day of that level.
+  - **Recording:** each player's videos per skill, as they are uploaded from the app.
+  - **Reports:** submit for review, generate and download reports (one at a time or all as a ZIP), and mark the day complete.
+  - A player's uploaded videos and per-clip reports are in their profile, under **Videos**.
+- **Updates from elsewhere:**
+  - Results and edits made on other devices arrive every 15 seconds without a reload.
+  - The header shows a status badge only when something is wrong: *Offline · retrying* or *Not saved*.
+  - If the server is down, writes retry automatically. If it rejects a change, the portal says why and shows the saved data again.
+
+## Roles
+
+- **Academy account:** Academy overview, Players, Coaches & venues, Assessment planner, Curriculum & rules, Skill mapping and Settings.
+- **Head coach:** overview, Players, Coaches & venues and planner, across every venue.
+- **Coach:** My players, Day plan and Assessment planner, for their own players only.
+
+Head coach vs coach is a PSB setting stored in the academy-workspace module. Coaches can't sign in to the portal yet: the academy account previews their views with **View as**.
 
 ## Workspace behaviour
 
-- **Academy account:** Academy overview, Players, Coaches & venues, Assessment planner, Curriculum & rules, Skill mapping and Settings.
-- **Head coach:** Academy overview, Players, Coaches & venues and Assessment planner; sees every player across venues and can reassign coaches inline.
-- **Coach:** My players, Day plan and Assessment planner; works with assigned players and can add a player within their own scope.
-- **Player intake:** optional parent WhatsApp and an explicit coach/venue/time-slot batch. New players start at Spark with zero skill badges.
-- **Profiles:** Badge board, History and Family view (phase 2), including per-video scores, best scores, attempt history, direct booking and simulated family sharing. Selecting a badge opens its full skill detail; Back restores the player profile and badge focus.
-- **Curriculum:** responsive badge collections with the official teaching standards and assessment checklists in accessible detail dialogs.
-- **Overview:** metrics, coach bars and badge bottlenecks open scoped player or award records; next assessment planning is directly accessible.
-- **Day plan:** select an actual training batch, mark its present students and receive at most three groups. Shared missing/unassessed skills take priority over separate immediate gaps. Repeated failures can justify focused individual support. When no valid common target exists, a guided group practises the listed drills together in sequence; it is not multiple hidden parallel groups. Completed players continue practice within the same three-group cap. Every focus shows mapped drills and its exact teaching target.
-- **Planner:** academy-defined assessment dates, manual Add students, batch/time-slot rosters and per-student Completed / Not completed status. Coaches work within their assigned scope. Picker search/filter/save/cancel preserves other batches, hidden coach assignments and completed history. Recording and its sequence remain outside this page.
-- **Assessment eligibility:** current and immediate plus-one collections are readily available in profiles and the planner. Each attempt covers the full configured collection (four official skills), never a single skill. A Scout player can attempt the four Champ-named skills in the Star collection; this does not skip to the final Champ collection. Cleared collections and beyond-plus-one attempts are rejected in booking and scoring. Pending future rosters stop showing newly cleared collections; historical attempts/awards remain intact.
-- **Training batches:** academy/head coaches add and edit coach, venue, training days, start and end times inside Coaches & venues. Players have explicit batch assignments; reassignment revalidates coach/venue. Overlapping sessions for the same coach are rejected. Seeded timings are editable sample schedules derived from the source coach/venue fixture, not confirmed PSB operating data. New assessment attempts snapshot their batch timing; existing historical records remain unchanged.
-- **Awards:** follow the reference’s per-video scores and best-score accumulation. The default ordered-column rule and alternative count rule behave exactly as in the HTML.
-- **Settings:** academy-only ordinal weekday per level, fifth-week policy and notice period apply immediately. Student assignment is always manual.
-- **Skill mapping:** library skills → editable skill sets → badge columns, including drag/drop, renaming, remapping and New skill set.
+- **Profiles:**
+  - Badge board, history and family view, with per-video and best scores.
+  - Selecting a badge opens its skill detail.
+- **Day plan:**
+  - Pick a training batch and mark who is present, and get at most three teaching groups.
+  - Shared missing skills come first, and each focus lists its mapped drills.
+- **Planner:**
+  - Academy-defined assessment dates, manual Add students, batch rosters, and per-player Completed / Not completed.
+- **Eligibility:**
+  - Current and immediate plus-one collections.
+  - Each attempt covers a full four-skill collection.
+  - Cleared collections can't be repeated.
+- **Training batches:**
+  - Coach, venue, days and times.
+  - Overlapping sessions for the same coach are rejected.
+- **Awards:**
+  - Per-video best scores, with the ordered-column or count rule from the reference.
+- **Settings:**
+  - Assessment weekday per level, fifth-week policy, notice period, and the recording module per level.
 
-The previous manual Cleared/Not cleared form, result references, separate booked-assessment management, fitness workflow, rescheduling dialogs, custom curricula, Reports and isolated simulation workspace are **not part of the active UI**. The approved coaching/batch rules above supersede the reference where explicitly described.
+**Scores:** results reach the portal as badge attempts in the academy-workspace module. The AI pipeline doesn't produce 0–100 scores yet; see "Still open" in the integration doc.
 
-## Event simulator and scenarios
+## Files
 
-The simulator is a **non-modal side panel** operating on the same workspace. Its Assessment result, Onboard, Rules and Event log tabs retain the reference controls: AI-score sliders, Re-roll, All pass, Submit to AI scoring, prior skill, placement, threshold replay and count/column rule comparison. New submissions enforce the same current/plus-one, full-collection, batch and cleared-collection guards; importing/replaying existing history does not erase older records.
-
-**Seeded academy** retains the source’s 18 players and history, plus 36 additional fictional test profiles. **4-athlete dry run** uses Aarav Kumar, Diya Nair, Kabir Singh and Myra Reddy. The reference fixture clock starts on **17 November 2026** and advances through assessment events. Closing the simulator retains changes in the current workspace.
-
-All scores, video playback placeholders and family-sharing actions are simulated, as in the supplied HTML. There is no external evaluator, messaging service, authentication or server database.
-
-## Storage
-
-The workspace uses the reference’s **in-memory state**. Reloading restores the seeded academy and default settings, while keeping the selected account in the current browser tab via a separate session-storage preference. Scenario changes replace workspace data as in the reference; library/mapping edits follow the reference’s shared runtime configuration.
-
-Previously saved portal records under `visist-demo-v1` are **neither loaded nor overwritten**. The former modules remain in the repository for historical comparison and compatibility checks; `index.html` does not load them.
-
-## Active files
-
-- `index.html`: VISIST shell and source-compatible DOM.
-- `js/coaching-logic.js`: pure eligibility and bounded teaching-group algorithms, loaded before the workspace.
-- `js/workspace.js`: source award/calendar controller plus batch state, guarded booking/scoring, coaching views, output escaping and presentation adapters.
-- `workspace-reference.css`: reference component structure.
-- `workspace-skin.css`: VISIST visual identity and responsive adaptations.
+- `index.html`: the portal shell.
+- `js/config.js`: where the backend is.
+- `js/psb-api.js`: API client and data mapping.
+- `js/psb-live.js`: sign-in, loading, saving and polling.
+- `js/coaching-logic.js`: pure eligibility and teaching-group algorithms.
+- `js/workspace.js`: award engine, calendar, batches, booking and every screen.
+- `workspace-reference.css`, `workspace-skin.css`: layout and VISIST styling.
 - `reference/psb-skill-badges.html`: unchanged copy of the supplied source; SHA-256 `e7f0b7565d7a38bdd6ea5b5291ba6a1e538d8458f6841d49a06232100e4fce65`.
+- `docs/backend-integration.md`: the API contract.
+
+### Development only (not loaded by the portal)
+
+- `tests/fixtures/sample-academy.js`: a fictional sample academy (54 players), used by the unit tests and the local mock backend.
+- `tools/mock-backend.mjs`: a local stand-in for the backend with the same API shapes, for development without a server. Run `npm run live`, open http://127.0.0.1:4300 and sign in with `admin@psb.test` / `psb-demo-2026`.
+- `js/app.js`, `js/data.js`, `js/state.js` and the other older modules are kept for compatibility tests only; `index.html` doesn't load them.
 
 ## Validation
 
 ```sh
-npm run check
-npm test
+npm run check        # syntax
+npm test             # unit tests: award engine parity with the reference, eligibility, teaching groups, API mapping
+npm run test:live    # browser, against the local mock backend
+PSB_API_BASE=… PSB_EMAIL=… PSB_PASSWORD=… npm run test:real   # browser, against a real local or staging backend
 ```
 
-`tests/workspace-parity.test.js` compares the unchanged award/calendar/role functions, score history (apart from added batch metadata), scoring outcomes, rule replay and family-sharing ledger against the supplied HTML. New tests cover eligibility, timing-aware assignments and teaching groups. It also checks that legacy browser storage is unused and user-authored names render safely. The earlier domain tests remain as compatibility checks for inactive code.
-
-The active browser suites are `browser-workspace`, `browser-workspace-after-refresh`, `browser-workspace-responsive`, `browser-day-badges`, `browser-experience`, `browser-planner`, `browser-compact` and `browser-coaching-rules` in `tests/`. `coaching-logic.test.js` tests the pure algorithms. Run them only in an isolated browser session. The other browser scripts describe the retired controller and are not acceptance tests for this workspace.
-
-Latest verification: **132 unit/compatibility checks** and **346 targeted browser assertions** passed, covering full workflows, reload/storage, every role destination, responsive dialogs, all sixteen badge pop-ups, full-collection plus-one and cleared-level exclusion, batch administration, scoped assignments, completion/history and teaching-group drill targets.
-
-The default seeded academy includes **54 fictional players (18 per coach)**: the original 18 plus 36 additional test players across the five existing batches. Cases include new starters, different missing badges, Scout-to-Champ-skill plus-one candidates, repeated failures, final-collection learners and completed all-16-badge players. Refresh restores this expanded dataset; the four-athlete dry-run remains unchanged.
+The browser suites need Playwright; set `PLAYWRIGHT_PATH` if it isn't installed in the project. `test:real` adds a test coach, player and assessment to the academy it signs in to, so never point it at production.

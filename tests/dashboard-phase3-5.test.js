@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import fs from 'node:fs';
 const coaching=fs.readFileSync(new URL('../js/coaching-logic.js',import.meta.url),'utf8');
-const active=fs.readFileSync(new URL('../js/workspace.js',import.meta.url),'utf8');
+// The portal itself always boots into sign-in; tests run its code on the sample academy instead.
+const active=fs.readFileSync(new URL('../js/workspace.js',import.meta.url),'utf8').replace('\nPSBLive.start();','\n')+'\n'+fs.readFileSync(new URL('./fixtures/sample-academy.js',import.meta.url),'utf8')+'\nstate=seeded();render();';
 function load(){const node={hidden:true,inert:false,setAttribute(){},classList:{toggle(){}},insertAdjacentHTML(){}};const context=vm.createContext({console,Date,Math,Map,Set,Intl,Array,Object,String,Number,JSON,parseInt,parseFloat,isNaN,document:{body:node,getElementById:()=>node,querySelector:()=>node,addEventListener(){}},window:{addEventListener(){}},matchMedia:()=>({matches:false}),setTimeout:()=>0,requestAnimationFrame:()=>0});vm.runInContext(coaching,context);vm.runInContext(active.replace('state=seeded();render();','state=seeded();'),context);return context;}
 const run=(c,code)=>vm.runInContext(code,c);
 const read=(c,code)=>JSON.parse(run(c,'JSON.stringify('+code+')'));

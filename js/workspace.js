@@ -123,92 +123,20 @@ function assessmentDays(from,n){const out=[];let s=from;for(let i=0;i<400&&out.l
 function nextDayFor(idx,from){let s=from;for(let i=0;i<120;i++){const l=levelForDate(s);if(l&&l.idx===idx)return s;s=addDays(s,1)}return null}
 const monthKey=s=>s.slice(0,7);
 
-/* ---------------- RNG ---------------- */
-function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 
 /* ---------------- state ---------------- */
 let rules={threshold:70,levelRule:'tier'};
 let state, ui={mapSel:'grip',libQ:'',libCat:'all',libFree:false,view:'overview',role:'admin',filter:'all',q:'',planDay:null,absent:new Set(),prof:null,form:null,more:new Set(),curSel:null,layout:'list',group:'venue',venueF:'all',coachF:'all',sort:'progress'};
-const VENUES=[
-  {id:'mal',name:'Malleshwaram',sub:'Main centre · 4 courts'},
-  {id:'ind',name:'Indiranagar',sub:'2 courts'},
-  {id:'wf',name:'Whitefield',sub:'Weekend centre · 3 courts'}];
-const VE=Object.fromEntries(VENUES.map(v=>[v.id,v]));
+// Venues and coaches come from the backend after sign-in (js/psb-live.js fills these in place).
+const VENUES=[];
+const VE={};
 const ACADEMY={name:'PSB Academy',title:'Academy account',desc:'Owner · billing, curriculum & rules, every venue'};
-const COACHES=[
-  {id:'hc',name:'Kiran Rao',role:'head',title:'Head coach',venues:['mal','ind','wf'],batch:'All venues',joined:'2019-06-03'},
-  {id:'c1',name:'Divya Shetty',role:'assistant',title:'Coach',venues:['mal','ind'],batch:'Mon · Wed · Fri, 4–5 pm',joined:'2022-04-11'},
-  {id:'c2',name:'Rahul Menon',role:'assistant',title:'Coach',venues:['ind'],batch:'Tue · Thu · Sat, 5–6 pm',joined:'2023-08-01'},
-  {id:'c3',name:'Meera Iyer',role:'assistant',title:'Coach',venues:['wf','mal'],batch:'Sat · Sun, 8–9 am',joined:'2025-01-06'}];
-const CO=Object.fromEntries(COACHES.map(c=>[c.id,c]));
+const COACHES=[];
+const CO={};
 const coachList=()=>COACHES.filter(c=>c.role==='assistant');
 const roleKind=()=>ui.role==='admin'?'admin':CO[ui.role]?.role==='head'?'head':'assistant';
 const me=()=>ui.role==='admin'?{name:ACADEMY.name,title:ACADEMY.title}:CO[ui.role];
-
-function genScores(st,levelId,date,r){
-  const out={},weeks=Math.max(0,(D(date)-D(st.joined))/6048e5),ti=LV[levelId].idx;
-  for(const s of skillsOf(levelId))for(const v of s.videos){
-    const base=st.ability-9*ti+Math.min(14,weeks*1.3)-(st.weak===s.id?17:0)+(r()*22-11);
-    out[v.id]=clamp(Math.round(base),18,99)}
-  return out}
-
-const NAMES=['Aarav Kumar','Diya Nair','Vihaan Rao','Anika Sharma','Kabir Singh','Myra Reddy','Arjun Pillai','Ira Joshi','Reyansh Gowda','Saanvi Hegde','Ishaan Bhat','Tara Menon','Advik Das','Kiara Shah','Rohan Kulkarni','Navya Prasad','Dev Malhotra','Aditi Rao'];
-function seeded(){
-  const r=mulberry(20261117);
-  const joins=['2026-08-24','2026-09-07','2026-09-28','2026-10-12','2026-11-02'];
-  const students=NAMES.map((name,i)=>({id:'s'+i,name,age:6+Math.floor(r()*7),coachId:['c1','c2','c3'][i%3],
-    joined:joins[Math.floor(r()*joins.length)],ability:Math.round(63+r()*24),weak:r()<.55?SKILLS[Math.floor(r()*8)].id:null,attempts:[],notified:[],note:''}));
-  students.forEach((st,i)=>{const v=CO[st.coachId].venues;st.venue=v[Math.floor(i/3)%v.length]});
-  // story students
-  Object.assign(students[0],{joined:'2026-10-26',ability:90,weak:null,transfer:true,note:'Joined from another academy — fast-tracked with placement tests'});
-  Object.assign(students[3],{joined:'2026-08-24',ability:70,weak:'airtoss',note:''});
-  Object.assign(students[6],{joined:'2026-08-24',ability:86,weak:null});
-  Object.assign(students[13],{joined:'2026-11-16',ability:66,weak:null,note:'New this week — no assessment yet'});
-  const s={students,plans:{},done:{},today:'2026-11-17',log:[]};
-  const past=[];for(let x='2026-08-28';x<'2026-11-17';x=addDays(x,1))if(levelForDate(x))past.push(x);
-  for(const st of students){
-    for(const day of past){if(day<st.joined)continue;
-      const L=levelForDate(day),e=evaluate(st),w=e.working;if(w<0)continue;
-      const attend=st.transfer?L.idx<=1:((L.idx===w&&r()<.88)||(L.idx===w+1&&st.ability>80&&r()<.5));
-      if(attend){st.attempts.push({date:day,level:L.id,scores:genScores(st,L.id,day,r)});s.done[day]=true}}}
-  for(const st of students){const e=evaluate(st);st.notified=e.timeline.filter(t=>t.date<'2026-11-13').map(t=>t.kind+':'+t.id)}
-  s.log.push({date:'2026-11-17',kind:'info',text:'Loaded seeded academy: 18 students, assessment history from Aug 28 to Nov 13.'});
-  return withTestingStudents(withBatches(s))}
-function dryRun(){
-  const base=[['Aarav Kumar',8,84,null],['Diya Nair',7,72,'airtoss'],['Kabir Singh',9,63,'grip'],['Myra Reddy',6,77,null]];
-  const students=base.map(([name,age,ability,weak],i)=>({id:'d'+i,name,age,coachId:'c1',venue:'mal',joined:'2026-11-17',ability,weak,attempts:[],notified:[],note:''}));
-  return withBatches({students,plans:{},done:{},today:'2026-11-17',log:[{date:'2026-11-17',kind:'info',text:'Dry run: 4 new athletes onboarded under Divya Shetty, all at 0 badges.'}]})}
-
-// Additional fictional learners exercise eligibility, shared teaching gaps and batch sizes.
-function withTestingStudents(academy){
-  const names=['Neel Varma','Riya Iyer','Karthik Bhat','Megha Kulkarni','Samarth Rao','Nandini Shah','Ishita Desai','Ayaan Patel','Pranav Shetty','Tanvi Joshi','Vedant Nair','Avni Menon',
-    'Shreya Patil','Dhruv Jain','Ananya Reddy','Vihaan Deshmukh','Sia Kapoor','Ritvik Hegde','Anvi Bansal','Yuvan Kumar','Mira Rao','Rohan Sethi','Aisha Mathew','Devika Pillai',
-    'Arnav Prasad','Sahana Pai','Vivaan Shah','Tanishka Rao','Nikhil Gowda','Reva Nair','Ishan Kulkarni','Pari Mehta','Manav Iyer','Kavya Shetty','Rudra Joshi','Aditi Nayak'];
-  const notes=['New starter','Practising a remaining foundation skill','Ready for current and plus-one assessments','Developing Champ skills','Final collection in progress','Needs focused support after repeated assessments','All skill badges complete'];
-  ['c1','c2','c3'].forEach((coachId,coachIndex)=>{
-    const batches=academy.batches.filter(batch=>batch.coachId===coachId);
-    for(let index=0;index<12;index++){
-      const batch=batches[index%batches.length],variant=index%7,foundations=skillsOf('spark');
-      const st={id:'test-'+coachId+'-'+String(index+1).padStart(2,'0'),name:names[coachIndex*12+index],age:6+(index+coachIndex)%8,
-        coachId,venue:batch.venue,batchId:batch.id,joined:variant===0?'2026-11-16':'2026-08-03',ability:[70,76,83,85,88,82,93][variant],
-        weak:variant===5?'shadow':variant===1?foundations[(index+coachIndex)%Math.max(1,foundations.length)]?.id||null:null,attempts:[],notified:[],note:notes[variant],sample:true};
-      const attempt=(level,date,failed=[])=>({date,level,scores:Object.fromEntries(videosOf(level).map(video=>[video.id,failed.includes(video.id.split('.')[0])?45:92])),batch:{...batch,days:[...batch.days]}});
-      if(variant===1)st.attempts.push(attempt('spark','2026-11-06',[st.weak]));
-      if(variant>=2)st.attempts.push(attempt('spark','2026-08-07'));
-      if(variant>=3)st.attempts.push(attempt('scout','2026-08-14'));
-      if(variant===3)st.attempts.push(attempt('star','2026-10-16',['drive']));
-      if(variant===4||variant===6)st.attempts.push(attempt('star','2026-08-21'));
-      if(variant===4)st.attempts.push(attempt('champ','2026-10-23',['rearcourt','bhflick']));
-      if(variant===5)for(const date of ['2026-08-21','2026-09-18','2026-10-16'])st.attempts.push(attempt('star',date,['shadow']));
-      if(variant===6)st.attempts.push(attempt('champ','2026-08-28'));
-      st.notified=evaluate(st).timeline.filter(item=>item.date<'2026-11-13').map(item=>item.kind+':'+item.id);
-      academy.students.push(st);
-    }
-  });
-  academy.log.unshift({date:academy.today,kind:'fixture',text:'Added 36 fictional test players across all coaches and training batches.'});
-  return academy;
-}
 
 /* ---------------- badge engine (pure) ---------------- */
 function levelMet(i,sk){
@@ -241,13 +169,8 @@ function bookedDay(st){return Object.keys(state.plans).filter(d=>d>=state.today&
 function nextAssessment(st){const opts=assessmentOptions(st);if(!opts.length)return null;const b=bookedDay(st);if(b)return {date:b,level:levelForDate(b),booked:true};const L=opts[0].L;return {date:nextVenueDay(L.idx,state.today,st.venue),level:LV[L.id],booked:false}}
 function visible(){const k=roleKind();return state.students.filter(s=>k!=='assistant'||s.coachId===ui.role)}
 
+
 /* ---------------- batch sessions and coaching guidance ---------------- */
-function withBatches(academy){
- const bases={c1:{days:[1,3,5],hour:16},c2:{days:[2,4,6],hour:17},c3:{days:[6,0],hour:8}};
- academy.batches=coachList().flatMap(c=>c.venues.map((venue,i)=>{const x=bases[c.id]||{days:[1,3,5],hour:16};return {id:'batch-'+c.id+'-'+venue,name:VE[venue].name+' · '+c.name.split(' ')[0],coachId:c.id,venue,days:[...x.days],start:String(x.hour+i).padStart(2,'0')+':00',end:String(x.hour+i+1).padStart(2,'0')+':00'}}));
- for(const st of academy.students)st.batchId=academy.batches.find(b=>b.coachId===st.coachId&&b.venue===st.venue)?.id||null;
- return academy;
-}
 function timeText(t){const [h,m]=t.split(':').map(Number);return (h%12||12)+(m?':'+String(m).padStart(2,'0'):'')+(h<12?' am':' pm')}
 function batchTiming(b){return b?b.days.map(d=>DOWS[d].slice(0,3)).join(' · ')+' · '+timeText(b.start)+'–'+timeText(b.end):'Batch assignment needed'}
 function batchForStudent(st){return (state.batches||[]).find(b=>b.id===st.batchId&&b.coachId===st.coachId&&b.venue===st.venue)||null}
@@ -259,7 +182,7 @@ function assignStudentBatch(id,batchId){if(roleKind()==='assistant')return false
 function mappedDrills(sk){const names=(MAP[sk.id]||[]).map(id=>LK[id]?.name).filter(Boolean);return names.length?names:sk.videos.map(v=>v.label)}
 /* Today's skill only: its badge icon, cover image and demo clips. Future curriculum stays hidden from coaches. */
 function skillMediaHTML(sk){const full={sk:{[sk.id]:{earned:1}},best:{}},clip=v=>portalEscape(sk.name+' · '+v.label);
- return `<div class="skill-media" data-skill-media="${sk.id}" style="--c:var(--t-${sk.tier})"><button class="skill-media-cover" data-act="playVid" data-l="${clip(sk.videos[0])}" aria-label="Play ${portalEscape(sk.name)} demo video"><img class="skill-media-image" src="assets/badminton-training.jpg" alt="" decoding="async" loading="lazy"><span class="skill-media-badge">${badgeSVG(sk,full)}</span><span class="skill-media-play">${ic('play',18)}</span></button><div class="skill-media-clips"><span class="visually-hidden">Demo videos · ${portalEscape(sk.name)}</span>${sk.videos.map(v=>`<button class="skill-clip" data-act="playVid" data-l="${clip(v)}">${ic('play',11)}<span>${portalEscape(v.label)}</span></button>`).join('')}</div></div>`}
+ return `<div class="skill-media" data-skill-media="${sk.id}" style="--c:var(--t-${sk.tier})"><button class="skill-media-cover" data-act="playVid" data-l="${clip(sk.videos[0])}" aria-label="Play ${portalEscape(sk.name)} demo video"><img class="skill-media-image" src="assets/coaching-session-small.png" alt="" decoding="async" loading="lazy"><span class="skill-media-badge">${badgeSVG(sk,full)}</span><span class="skill-media-play">${ic('play',18)}</span></button><div class="skill-media-clips"><span class="visually-hidden">Demo videos · ${portalEscape(sk.name)}</span>${sk.videos.map(v=>`<button class="skill-clip" data-act="playVid" data-l="${clip(v)}">${ic('play',11)}<span>${portalEscape(v.label)}</span></button>`).join('')}</div></div>`}
 function drillTargetHTML(sk,players=[]){return `<section class="coaching-drill" data-drill-badge="${sk.id}">${skillMediaHTML(sk)}<span class="visually-hidden">Drill · ${portalEscape(sk.name)}</span><p class="coaching-drill-line" title="Drill"><span class="dl-ic" aria-hidden="true">${ic('whistle',14)}</span><span class="coaching-drill-name">${mappedDrills(sk).map(portalEscape).join(' · ')}</span></p><span class="visually-hidden">Teaching target</span><p class="coaching-drill-line" title="Teaching target"><span class="dl-ic" aria-hidden="true">${ic('target',14)}</span><span class="day-badge-standard">${portalEscape(sk.std)}</span></p>${players.length?`<small class="muted drill-who">${ic('user',12)}${players.map(st=>portalEscape(st.name.split(' ')[0])).join(', ')}</small>`:''}</section>`}
 function batchManagerHTML(){return `<section class="card batch-manager"><div class="ch"><div class="grow"><h2>Training batches ${tip('Assign players to a coach, venue and time slot. Sample schedules can be edited.')}</h2></div><button class="btn" data-act="addBatch">${ic('plus',14)}Add batch</button></div><div class="batch-manager-list">${visibleBatches().map(b=>`<div class="batch-manager-row"><div class="grow"><b>${portalEscape(b.name)}</b><small>${portalEscape(batchTiming(b))}</small></div><span class="pill">${state.students.filter(st=>st.batchId===b.id).length} players</span><button class="btn sm" data-act="editBatch" data-id="${b.id}">Edit</button></div>`).join('')}</div></section>`}
 function batchFormHTML(){const b=(state.batches||[]).find(x=>x.id===ui.form.id),used=b&&state.students.some(st=>st.batchId===b.id);return `<div class="dialog batch-dialog" role="dialog" aria-modal="true" aria-label="${b?'Edit':'Add'} batch"><div class="dh"><div class="grow"><h2>${b?'Edit':'Add'} training batch</h2><p class="muted">Set the coach, venue and actual session time.</p></div><button class="x" data-act="closeForm" aria-label="Close">${ic('close')}</button></div><div class="db form"><div class="field"><label for="bName">Batch name</label><input id="bName" value="${portalEscape(b?.name||'')}" placeholder="e.g. Evening group"></div><div class="row2"><div class="field"><label for="bCoach">Coach</label><select id="bCoach" ${used?'disabled':''}>${coachList().map(c=>`<option value="${c.id}" ${c.id===b?.coachId?'selected':''}>${portalEscape(c.name)}</option>`).join('')}</select></div><div class="field"><label for="bVenue">Venue</label><select id="bVenue" ${used?'disabled':''}>${VENUES.map(v=>`<option value="${v.id}" ${v.id===b?.venue?'selected':''}>${v.name}</option>`).join('')}</select></div></div><div class="row2"><div class="field"><label for="bStart">Start time</label><input id="bStart" type="time" value="${b?.start||'16:00'}"></div><div class="field"><label for="bEnd">End time</label><input id="bEnd" type="time" value="${b?.end||'17:00'}"></div></div><fieldset class="batch-days"><legend>Training days</legend>${DOWS.map((d,i)=>`<label><input type="checkbox" name="bDay" value="${i}" ${(b?.days||[1,3,5]).includes(i)?'checked':''}>${d.slice(0,3)}</label>`).join('')}</fieldset>${used?'<p class="note">Move assigned players before changing this batch’s coach or venue.</p>':''}<div id="batchFormError" class="form-error" role="alert"></div><div class="ch"><span class="grow"></span><button class="btn" data-act="closeForm">Cancel</button><button class="btn primary" data-act="saveBatch">Save batch</button></div></div></div>`}
@@ -360,7 +283,7 @@ const ICON={
   curriculum:'<path d="M2 3c2-1 4-1 6 .5C10 2 12 2 14 3v10c-2-1-4-1-6 .5C6 12 4 12 2 13z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 3.5v10" stroke="currentColor" stroke-width="1.5"/>'};
 
 /* Overview calendar: venues taking part, assigned students per venue and venue-specific moves. */
-const venueShort=v=>v.id.toUpperCase();
+const venueShort=v=>(v.id.length<=4?v.id:String(v.name||v.id).replace(/[^A-Za-z]/g,'').slice(0,3)).toUpperCase();
 function calendarVenueHTML(date){const roster=plannerRoster(date),on=venuesOnDate(date),away=VENUES.filter(v=>venueMoves()[date]?.[v.id]);
   const chips=on.map(v=>{const n=roster.filter(st=>st.venue===v.id).length,from=venueMoveSource(date,v.id);return `<span class="cal-venue ${n?'':'empty'} ${from?'moved-in':''}" title="${portalEscape(v.name)}: ${n} assigned${from?' · moved from '+fmt(from):''}">${portalEscape(venueShort(v))}${n?` <b class="num">${n}</b>`:''}${from?' ↩':''}</span>`}).join('');
   return `<div class="cal-venues">${chips}${away.map(v=>`<span class="cal-venue moved" title="${portalEscape(v.name)} moved to ${fmt(venueMoves()[date][v.id])}">${portalEscape(venueShort(v))} → ${fmt(venueMoves()[date][v.id],{day:'numeric',month:'short'})}</span>`).join('')}</div>`}
@@ -440,7 +363,7 @@ function trophyShelfHTML(st,e){return `<div class="pboard trophy-shelf">${LEVELS
 function reportCardHTML(st,e,n){
  const since=addDays(state.today,-91),term=e.timeline.filter(t=>t.date>since),skills=term.filter(t=>t.kind==='skill'),levels=term.filter(t=>t.kind==='level'),t=timeAtLevel(st),p=badgePace(st),coach=CO[st.coachId];
  return `<div class="report-wrap"><div class="report-actions"><span class="pill info">Preview</span><span class="grow"></span><button class="btn primary sm" data-act="printReport">${ic('share',13)}Print / save PDF</button></div>
- <article class="report-card" aria-label="Report card for ${portalEscape(st.name)}"><header class="report-head"><img src="assets/psb-logo.png" alt="Padukone School of Badminton" class="report-logo"><div class="grow"><div class="eyebrow">Term report · ${fmt(since,{month:'short',year:'numeric'})} – ${fmt(state.today,{month:'short',year:'numeric'})}</div><h2>${portalEscape(st.name)}</h2><p>Age ${st.age} · ${portalEscape(VE[st.venue]?.name||'')} · Coach ${portalEscape(coach?.name||'')}</p></div><span class="report-photo av">${face(st)}</span></header>
+ <article class="report-card" aria-label="Report card for ${portalEscape(st.name)}"><header class="report-head"><img src="assets/psb-logo.png" alt="Padukone School of Badminton" class="report-logo"><div class="grow"><div class="eyebrow">Term report · ${fmt(since,{month:'short',year:'numeric'})} – ${fmt(state.today,{month:'short',year:'numeric'})}</div><h2>${portalEscape(st.name)}</h2><p>${st.age?`Age ${st.age} · `:''}${portalEscape(VE[st.venue]?.name||'')} · Coach ${portalEscape(coach?.name||'')}</p></div><span class="report-photo av">${face(st)}</span></header>
   <section class="report-hero"><div class="report-emblem">${emblem(stageOf(e.level),true)}</div><div><div class="eyebrow">Current level</div><b class="report-level">${stageOf(e.level).name}</b><p>${e.earnedCount} of 16 skill badges${e.working>=0?` · ${t.label} at this level`:''}</p></div><div class="report-kpis"><div><b class="num">${skills.length}</b><small>badges this term</small></div><div><b class="num">${levels.length}</b><small>level-ups</small></div><div><b class="num">${p.complete?'—':p.n}</b><small>badges in 30 days</small></div></div></section>
   <section><h3>Badges earned this term</h3>${skills.length?`<div class="report-badges">${skills.map(x=>`<div class="report-badge">${badgeSVG(SK[x.id],e)}<b>${portalEscape(SK[x.id].name)}</b><small>${fmt(x.date,{day:'numeric',month:'short'})}</small></div>`).join('')}</div>`:'<p class="muted">No new badges this term yet.</p>'}</section>
   <section><h3>Progress through the pathway</h3><div class="report-progress">${LEVELS.map(L=>{const got=skillsOf(L.id).filter(s=>e.sk[s.id].earned).length;return `<div style="--c:var(--t-${L.id})"><span>${L.name}</span><div class="prog"><div style="width:${got/4*100}%"></div></div><b class="num">${got}/4</b></div>`}).join('')}</div></section>
@@ -587,7 +510,7 @@ function playerRow(s,k,noCoach=k==='assistant'){const e=ev(s),n=nextAssessment(s
 function playerCard(s,k){const e=ev(s),n=nextAssessment(s),g=stageOf(e.level),W=e.working>=0?LEVELS[e.working]:null;
   const got=W?skillsOf(W.id).filter(x=>e.sk[x.id].earned).length:4,nx=W?STAGES[W.idx+1]:g;
   return `<article class="pc" style="--c:var(--t-${g.id});--cs:var(--t-${g.id}-soft)" data-act="prof" data-id="${s.id}" tabindex="0" role="button" aria-label="Open ${portalEscape(s.name)}">
-   <div class="pc-top">${avRing(s,e)}<div class="grow"><b>${portalEscape(s.name)}</b><small>Age ${s.age} · ${VE[s.venue].name} · ${portalEscape(CO[s.coachId].name.split(' ')[0])}</small></div>${emblem(g,true)}</div>
+   <div class="pc-top">${avRing(s,e)}<div class="grow"><b>${portalEscape(s.name)}</b><small>${s.age?`Age ${s.age} · `:''}${VE[s.venue].name} · ${portalEscape(CO[s.coachId].name.split(' ')[0])}</small></div>${emblem(g,true)}</div>
    <div class="pc-stage"><span class="s">${g.name}</span><span class="num">${e.earnedCount}<i>/16</i></span></div>${W?`<div class="cell-sub time-at-level ${timeAtLevel(s).long?'long':''}">${ic('clock',11)}${timeAtLevel(s).label} at ${g.name}</div>`:''}
    <div style="--c:var(--t-${nx.id})"><div class="cell-sub" style="margin:0 0 4px">${W?`${got}/4 toward <b style="color:var(--fg)">${awardTxt(W)}</b>`:'All 16 skills done'}</div><div class="prog"><div style="width:${got/4*100}%"></div></div></div>
    <div class="pc-badges">${LEVELS.map(L=>`<div>${skillsOf(L.id).map(x=>badgeSVG(x,e)).join('')}</div>`).join('')}</div>
@@ -659,26 +582,34 @@ function vTeam(){
    <button class="btn primary" data-act="addCoach">${ic('plus')}Add ${k==='admin'?'coach or head coach':'coach'}</button></div>
   <div class="card tc"><div class="top"><div class="av k-admin">PSB</div><div class="grow"><h3>${ACADEMY.name}</h3><div class="muted" style="font-size:12px">${ACADEMY.title} · ${ACADEMY.desc}</div></div>
    ${ui.role==='admin'?'<span class="pill ok">You</span>':''}</div>
-   <div class="stats" style="grid-template-columns:repeat(4,1fr)"><div><b class="num">${state.students.length}</b><small>players</small></div><div><b class="num">${COACHES.length}</b><small>coaches</small></div><div><b class="num">${VENUES.length}</b><small>venues</small></div><div><b class="num">${stat(()=>true).m}</b><small>badges in ${fmt(state.today,{month:'short'})}</small></div></div></div>
+   <div class="stats" style="grid-template-columns:repeat(4,1fr)"><div><b class="num">${state.students.length}</b><small>players</small></div><div><b class="num">${COACHES.length}</b><small>coaches</small></div><div><b class="num">${VENUES.filter(v=>!v.placeholder).length}</b><small>venues</small></div><div><b class="num">${stat(()=>true).m}</b><small>badges in ${fmt(state.today,{month:'short'})}</small></div></div></div>
   <div class="grp-h"><span class="grp-ic">${ic('user',15)}</span><h2>Head coach${heads.length>1?'es':''}</h2><span class="ln"></span></div>
   <div class="tgrid">${heads.map(card).join('')}</div>
   <div class="grp-h"><span class="grp-ic">${ic('whistle',15)}</span><h2>Coaches</h2><span class="ln"></span>${legend}</div>
   <div class="tgrid">${coaches.map(card).join('')}</div>
-  <div class="grp-h"><span class="grp-ic">${ic('pin',15)}</span><h2>Venues</h2><span class="ln"></span></div>
-  <div class="tgrid">${VENUES.map(v=>{const x=stat(s=>s.venue===v.id);return `<div class="card tc"><div class="top"><span class="grp-ic" style="width:44px;height:44px">${ic('building',20)}</span><div class="grow"><h3>${v.name}</h3><div class="muted" style="font-size:12px">${v.sub}</div></div><button class="btn sm" data-act="venueGo" data-v="${v.id}">Players</button></div>
+  <div class="grp-h"><span class="grp-ic">${ic('pin',15)}</span><h2>Venues</h2><span class="ln"></span>${k==='admin'?`<button class="btn sm" data-act="addVenue">${ic('plus',13)}Add venue</button>`:''}</div>
+  <div class="tgrid">${VENUES.filter(v=>!v.placeholder).map(v=>{const x=stat(s=>s.venue===v.id);return `<div class="card tc"><div class="top"><span class="grp-ic" style="width:44px;height:44px">${ic('building',20)}</span><div class="grow"><h3>${v.name}</h3><div class="muted" style="font-size:12px">${v.sub}</div></div><button class="btn sm" data-act="venueGo" data-v="${v.id}">Players</button></div>
     <div class="vchips">${COACHES.filter(c=>c.venues.includes(v.id)).map(c=>`<span class="pill">${portalEscape(c.name)}</span>`).join('')}</div>
     ${teamStats(x)}</div>`}).join('')}</div>
   ${batchManagerHTML()}
   </div>`}
 
 function formHTML(){const F=ui.form,k=roleKind();if(F.type==='batch')return batchFormHTML();
+  if(F.type==='venue')return `<div class="dialog" role="dialog" aria-modal="true" aria-label="Add venue" style="max-width:460px">
+     <div class="dh"><div class="grow"><h2>Add venue</h2><div class="muted" style="font-size:13px;margin-top:2px">A centre where batches train and assessment days are held.</div></div><button class="x" data-act="closeForm" aria-label="Close">${ic('close')}</button></div>
+     <div class="db form">
+      <div class="field"><label for="fName">Venue name</label><input id="fName" type="text" maxlength="80" placeholder="e.g. Malleshwaram" autocomplete="off"></div>
+      <div class="field"><label for="fVenueNote">Details <span class="muted">(optional)</span></label><input id="fVenueNote" type="text" maxlength="80" placeholder="e.g. Main centre · 4 courts" autocomplete="off"></div>
+      <div class="ch"><span class="grow"></span><button class="btn" data-act="closeForm">Cancel</button><button class="btn primary" data-act="saveForm" id="fVenueSave">${ic('check')}Add venue</button></div></div></div>`;
   if(F.type==='player'){const coaches=coachList().filter(c=>k!=='assistant'||c.id===ui.role);const vs=k==='assistant'?CO[ui.role].venues:VENUES.map(v=>v.id);
     return `<div class="dialog" role="dialog" aria-modal="true" aria-label="Add player" style="max-width:520px">
      <div class="dh"><div class="grow"><h2>Add player</h2><div class="muted" style="font-size:13px;margin-top:2px">Starts at Spark with the Beginner badge and 0 skill badges.</div></div><button class="x" data-act="closeForm" aria-label="Close">${ic('close')}</button></div>
      <div class="db form">
       <div class="photo-field"><span class="av photo-preview" id="fPhotoPreview" aria-hidden="true">${validPhoto(F.photo)?`<img class="face-photo" src="${F.photo}" alt="">`:ic('user',20)}</span><div class="field grow"><label for="fName">Player name</label><input id="fName" type="text" placeholder="e.g. Neel Varma" autocomplete="off"></div><label class="btn sm photo-upload">${ic('plus',13)}Photo<input id="fPhoto" type="file" accept="image/png,image/jpeg,image/webp" class="visually-hidden"></label></div>
-      <div class="row2"><div class="field"><label for="fAge">Age</label><input id="fAge" type="number" min="4" max="18" value="8"></div>
-       <div class="field"><label for="fPhone">Parent's WhatsApp</label><input id="fPhone" type="text" placeholder="Optional" autocomplete="off"></div></div>
+      <div class="row2"><div class="field"><label for="fDob">Date of birth</label><input id="fDob" type="date" max="${state.today}" required></div>
+       <div class="field"><label for="fGender">Gender</label><select id="fGender" required><option value="">Select</option><option>Female</option><option>Male</option><option>Other</option></select></div></div>
+      <div class="row2">
+       <div class="field"><label for="fPhone">Parent's phone</label><input id="fPhone" type="tel" placeholder="10-digit mobile, required" autocomplete="off" required></div></div>
       <div class="row2"><div class="field"><label for="fVenue">Venue</label><select id="fVenue">${vs.map(v=>`<option value="${v}">${VE[v].name}</option>`).join('')}</select></div>
        <div class="field"><label for="fCoach">Coach</label><select id="fCoach" ${k==='assistant'?'disabled':''}>${coaches.map(c=>`<option value="${c.id}">${portalEscape(c.name)}</option>`).join('')}</select></div></div>
       <div class="field"><label for="fPlayerBatch">Training batch</label><select id="fPlayerBatch">${visibleBatches().filter(b=>b.coachId===coaches[0]?.id&&b.venue===vs[0]).map(b=>`<option value="${b.id}">${portalEscape(b.name+' · '+batchTiming(b))}</option>`).join('')}</select><small id="playerBatchHint" class="muted">The player joins this time-slot roster.</small></div>
@@ -688,6 +619,7 @@ function formHTML(){const F=ui.form,k=roleKind();if(F.type==='batch')return batc
    <div class="dh"><div class="grow"><h2>Add ${k==='admin'?'coach or head coach':'coach'}</h2><div class="muted" style="font-size:13px;margin-top:2px">They get their own login and see only what their role allows.</div></div><button class="x" data-act="closeForm" aria-label="Close">${ic('close')}</button></div>
    <div class="db form">
     <div class="photo-field"><span class="av photo-preview" id="fPhotoPreview" aria-hidden="true">${validPhoto(F.photo)?`<img class="face-photo" src="${F.photo}" alt="">`:ic('user',20)}</span><div class="field grow"><label for="fName">Name</label><input id="fName" type="text" placeholder="e.g. Sana Khan" autocomplete="off"></div><label class="btn sm photo-upload">${ic('plus',13)}Photo<input id="fPhoto" type="file" accept="image/png,image/jpeg,image/webp" class="visually-hidden"></label></div>
+    <div class="field"><label for="fPhone">Mobile number</label><input id="fPhone" type="tel" placeholder="10-digit mobile, required" autocomplete="off" required><small class="muted">They sign in to the coach app with this number.</small></div>
     <div class="field"><label>Role</label><div class="radio" id="fRole">
      <label class="on"><input type="radio" name="frole" value="assistant" checked><span><b>Coach</b><br><span class="muted">Sees only their players, runs the day plan, books assessments, shares badges.</span></span></label>
      ${k==='admin'?`<label><input type="radio" name="frole" value="head"><span><b>Head coach</b><br><span class="muted">Sees every venue, assigns players to coaches, plans assessment days.</span></span></label>`:''}</div></div>
@@ -702,13 +634,18 @@ function plannerCompleted(student,date){const L=levelForDate(date);return !!L&&s
 function plannerRoster(date){const L=levelForDate(date),ids=new Set(state.plans[date]||[]);return visible().filter(st=>ids.has(st.id)&&(plannerCompleted(st,date)||(L&&levelForDate(date,st.venue)&&assessmentEligibility(st,L.id).eligible&&batchForStudent(st)))).sort((a,b)=>a.name.localeCompare(b.name))}
 function plannerDates(){return [...new Set([...assessmentDays(state.today,8),...Object.values(venueMoves()).flatMap(Object.values).filter(d=>d>=state.today),...Object.keys(state.plans).filter(d=>plannerDateIsScheduled(d)&&plannerRoster(d).length)])].sort()}
 function plannerStatus(date){const list=plannerRoster(date);return list.length&&list.every(st=>plannerCompleted(st,date))?'Completed':'Not completed'}
+// A venue whose attendance is closed keeps its player list (the backend refuses changes there).
+const rosterLocked=(date,id)=>typeof PSBLive!=='undefined'&&!!PSBLive.locked?.(date,S(id)?.venue);
 function plannerSaveAssignments(date,selected){
  if(!plannerDateIsScheduled(date)||!Array.isArray(selected))return false;const L=levelForDate(date),allowed=new Set(visible().map(st=>st.id)),old=state.plans[date]||[];
+ {const before=new Set(old),dropped=selected.filter(id=>!before.has(id)&&rosterLocked(date,id)).length+old.filter(id=>!selected.includes(id)&&allowed.has(id)&&rosterLocked(date,id)).length;
+  selected=[...selected.filter(id=>before.has(id)||!rosterLocked(date,id)),...old.filter(id=>allowed.has(id)&&rosterLocked(date,id)&&!selected.includes(id))];
+  if(dropped)toast(`Attendance is closed at ${dropped===1?'one venue':'some venues'} on ${fmt(date)}, so ${dropped} ${dropped===1?'change was':'changes were'} not made.`)}
  if(selected.some(id=>!allowed.has(id)||(!plannerCompleted(S(id),date)&&(!levelForDate(date,S(id).venue)||!assessmentEligibility(S(id),L.id).eligible||!batchForStudent(S(id))))))return false;
  const preserved=old.filter(id=>!allowed.has(id)||(S(id)&&plannerCompleted(S(id),date)));state.plans[date]=[...new Set([...preserved,...selected])];return true;
 }
 function plannerBookStudent(id,date){const st=S(id);if(!st||!visible().some(x=>x.id===id)||!plannerDateIsScheduled(date)||!levelForDate(date,st.venue)||!assessmentEligibility(st,levelForDate(date).id).eligible||!batchForStudent(st))return false;return plannerSaveAssignments(date,[...new Set([...plannerRoster(date).filter(x=>!plannerCompleted(x,date)).map(x=>x.id),id])])}
-function plannerRemoveStudent(date,id){if(!visible().some(st=>st.id===id)||!plannerDateIsScheduled(date)||plannerCompleted(S(id),date))return false;state.plans[date]=(state.plans[date]||[]).filter(x=>x!==id);return true}
+function plannerRemoveStudent(date,id){if(!visible().some(st=>st.id===id)||!plannerDateIsScheduled(date)||plannerCompleted(S(id),date))return false;if(rosterLocked(date,id)){toast('Attendance is closed at this venue, so the player can’t be removed.');return false}state.plans[date]=(state.plans[date]||[]).filter(x=>x!==id);return true}
 function newPickerState(date){const venues=pickerVenues(date);return {date,ids:new Set(plannerRoster(date).map(st=>st.id)),query:'',venue:venues.length===1?venues[0].id:'all',coach:roleKind()==='assistant'?ui.role:'all',batch:'all'}}
 function plannerOpenPicker(){if(!plannerDateIsScheduled(ui.planDay))return;ui.plannerPicker=newPickerState(ui.planDay);renderModal();document.getElementById('plannerStudentSearch')?.focus()}
 /* Venue → coach → batch → students. Students belong to one venue, coaches can work at several. */
@@ -739,7 +676,8 @@ function plannerVenueHTML(date,L){
   const status=movedTo?`<span class="venue-move-note">${ic('cal',12)}Moved to <button class="text-action" data-act="plan" data-d="${movedTo}">${fmt(movedTo)}</button></span>`:movedIn?`<span class="venue-move-note">Moved from ${fmt(movedIn)}</span>`:`<span class="muted">${n} ${n===1?'student':'students'}</span>`;
   const actions=!can?'':editing?'':movedTo?`<button class="btn sm" data-act="venueMoveUndo" data-from="${date}" data-v="${v.id}">Undo move</button>`:`<button class="btn sm" data-act="venueMoveOpen" data-from="${from}" data-v="${v.id}">${movedIn?'Change date':'Move date'}</button>${movedIn?`<button class="btn sm" data-act="venueMoveUndo" data-from="${movedIn}" data-v="${v.id}">Undo move</button>`:''}`;
   const form=editing?`<div class="venue-move-form"><label for="venueMoveDate">New ${L.name} date for ${portalEscape(v.name)}</label><div class="venue-move-inputs"><input id="venueMoveDate" type="date" min="${state.today}" value="${portalEscape(edit.value||'')}"><button class="btn primary sm" data-act="venueMoveSave">Save date</button><button class="btn sm" data-act="venueMoveCancel">Cancel</button></div><p class="form-error" id="venueMoveError" role="alert">${portalEscape(edit.error||'')}</p><small class="muted">Only ${portalEscape(v.name)} moves. Students already assigned here move with it.</small></div>`:'';
-  return `<div class="venue-day-row ${movedTo?'moved-away':''}" data-venue-day="${v.id}"><span class="venue-day-name">${ic('pin',13)}<b>${portalEscape(v.name)}</b></span>${status}<span class="grow"></span>${actions}${form}</div>`}).join('');
+  const day=!movedTo&&typeof PSBDay!=='undefined'?PSBDay.dayButtonHTML(date,v.id):'';
+  return `<div class="venue-day-row ${movedTo?'moved-away':''}" data-venue-day="${v.id}"><span class="venue-day-name">${ic('pin',13)}<b>${portalEscape(v.name)}</b></span>${status}<span class="grow"></span>${day}${actions}${form}</div>`}).join('');
  return rows?`<div class="planner-venues"><div class="planner-venues-head"><span>Venues on this day</span>${can?tip('Move one venue without changing the academy schedule'):''}</div>${rows}</div>`:'';
 }
 function vPlanner(){
@@ -834,7 +772,7 @@ function vSettings(){
     <div class="radio">${[['makeup','Make-up day','Catch-up and drills'],['off','No session','Nothing planned']].map(([v,t,d])=>`<label class="${PLAN.fifth===v?'on':''}"><input type="radio" name="fifth" value="${v}" ${PLAN.fifth===v?'checked':''}><span><b>${t}</b><br><span class="muted">${d}</span></span></label>`).join('')}</div></div>
    <div class="set-sec" style="border-bottom:0;padding-bottom:0"><h3>Parent notice</h3>
     <div class="set-inline"><label class="sel">Notify parents <input type="number" id="pNotice" min="1" max="30" value="${PLAN.notice}" aria-label="Days before the assessment"> days before the assessment</label></div></div>
-  </div></div>`}
+  </div>${globalThis.PSBLive?.settingsHTML()||''}</div>`}
 
 /* ---------------- profile modal ---------------- */
 function openProfile(id,tab='badges',sel=null){if(!visible().some(st=>st.id===id))return false;ui.prof={id,tab,sel};renderModal();return true}
@@ -866,10 +804,11 @@ function renderModalContent(){
       return `<div class="li"><span class="dot" style="background:var(--t-${c})"></span><div class="grow"><b>${lab}</b><small>${fmt(t.date)} · awarded by AI scoring</small></div>${sent?'<span class="pill">shared</span>':'<span class="pill info">not shared</span>'}</div>`}).join('')}</div>`:'<div class="empty">No badges yet.</div>'}</div>
      <div class="card"><h3>Assessments attended</h3>${st.attempts.length?`<div class="alist">${[...st.attempts].sort((a,b)=>a.date<b.date?1:-1).map(a=>attRow(st,a)).join('')}</div>`:'<div class="empty">No assessments yet.</div>'}</div></div>`}
   else if(tab==='report')body=reportCardHTML(st,e,n);
+  else if(tab==='videos'&&typeof PSBDay!=='undefined')body=PSBDay.videosHTML(st);
   else body=parentPreview(st,e,n);
   m.innerHTML=`<div class="dialog" role="dialog" aria-modal="true" aria-label="${portalEscape(st.name)}">
    <div class="dh"><label class="av profile-photo" style="width:46px;height:46px;font-size:16px" title="${validPhoto(st.photo)?'Change photo':'Add photo'}">${face(st)}<span class="photo-edit" aria-hidden="true">${ic('plus',11)}</span><input type="file" accept="image/png,image/jpeg,image/webp" data-photo-student="${st.id}" class="visually-hidden" aria-label="${validPhoto(st.photo)?'Change':'Add'} photo for ${portalEscape(st.name)}"></label>
-    <div class="grow"><h2>${portalEscape(st.name)}</h2><div class="muted" style="font-size:13px;margin-top:2px" title="Joined ${fmt(st.joined,{day:'numeric',month:'short',year:'numeric'})}${portalEscape(st.note?' · '+st.note:'')}">Age ${st.age} · ${VE[st.venue]?.name||''} · ${portalEscape(CO[st.coachId].name)}</div>${e.working<0?'':`<div class="time-at-level ${timeAtLevel(st).long?'long':''}">${ic('clock',12)}${timeAtLevel(st).label} at ${stageOf(e.level).name}${timeAtLevel(st).long?' · longer than usual':''}</div>`}</div>
+    <div class="grow"><h2>${portalEscape(st.name)}</h2><div class="muted" style="font-size:13px;margin-top:2px" title="Joined ${fmt(st.joined,{day:'numeric',month:'short',year:'numeric'})}${portalEscape(st.note?' · '+st.note:'')}">${st.age?`Age ${st.age} · `:''}${VE[st.venue]?.name||''} · ${portalEscape(CO[st.coachId].name)}</div>${e.working<0?'':`<div class="time-at-level ${timeAtLevel(st).long?'long':''}">${ic('clock',12)}${timeAtLevel(st).label} at ${stageOf(e.level).name}${timeAtLevel(st).long?' · longer than usual':''}</div>`}</div>
     ${lvlChip(e.level)}<button class="x" data-act="close" aria-label="Close">${ic('close')}</button></div>
    <div class="db" style="padding-bottom:0">
     <div class="ch">
@@ -880,7 +819,7 @@ function renderModalContent(){
     </div>
     ${e.attention.length?`<div class="banner"><b>Needs attention:</b>&nbsp;failed ${portalEscape(e.attention.map(x=>x.name+' '+e.sk[x.id].streak+'×').join(', '))} in a row after the drill cycle.</div>`:''}
     </div>
-   <div class="tabs" style="margin-top:14px">${[['badges','Badge board'],['history','History'],['report','Report card'],['parent','Family view']].map(([t,l])=>`<button class="tab ${tab===t?'on':''}" data-act="ptab" data-t="${t}">${l}${t==='parent'?' <span class="tab-tag">Preview</span>':''}</button>`).join('')}</div>
+   <div class="tabs" style="margin-top:14px">${[['badges','Badge board'],['history','History'],['report','Report card'],...(typeof PSBDay!=='undefined'?[['videos','Videos']]:[]),['parent','Family view']].map(([t,l])=>`<button class="tab ${tab===t?'on':''}" data-act="ptab" data-t="${t}">${l}${t==='parent'?' <span class="tab-tag">Preview</span>':''}</button>`).join('')}</div>
    <div class="db">${body}</div>
    <div class="db profile-plan">
     <div class="profile-batch"><b>Training batch</b>${k==='assistant'?`<p>${portalEscape(batchCaption(batchForStudent(st)))}</p>`:`<select data-student-batch="${st.id}" aria-label="Training batch for ${portalEscape(st.name)}"><option value="">Assign a batch</option>${visibleBatches().map(b=>`<option value="${b.id}" ${st.batchId===b.id?'selected':''}>${portalEscape(batchCaption(b))}</option>`).join('')}</select>`}</div>
@@ -940,70 +879,6 @@ function resultsHTML(){
    </div>`}).join('')}</div>
    <div class="ch"><span class="muted grow" style="font-size:12px">Badges are already on each profile. Sharing with families is a separate step.</span><button class="btn" data-act="closeRes">Done</button>${roleKind()!=='admin'?`<button class="btn primary" data-act="notifyRes">Share new badges with families</button>`:''}</div></div></div>`}
 
-function runSession(date,levelIds,ids,manual){
-  if(!Array.isArray(levelIds))levelIds=[levelIds];
-  const fail=message=>{toast(message);return false},scoped=new Set(visible().map(st=>st.id));
-  if(typeof date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(date)||isNaN(D(date))||iso(D(date))!==date||!Array.isArray(ids)||!ids.length||new Set(ids).size!==ids.length||!levelIds.length||new Set(levelIds).size!==levelIds.length)return fail('Choose a valid assessment collection, date and students.');
-  for(const id of ids){const st=S(id);if(!st||!scoped.has(id)||!batchForStudent(st))return fail('Each student must be in your scope and have a valid training batch.');for(const lid of levelIds){if(!assessmentEligibility(st,lid).eligible)return fail('Only uncleared current or plus-one collections can be assessed.');if(manual&&videosOf(lid).some(v=>!Number.isFinite(manual[id]?.[v.id])||manual[id][v.id]<0||manual[id][v.id]>100))return fail('Every activity in the full collection needs a score from 0 to 100.');}}
-  const before=new Map(ids.map(id=>[id,ev(S(id))]));
-  const scoresBy={};
-  ids.forEach(id=>{const st=S(id);levelIds.forEach(lid=>{const sc=manual?.[id]||genScores(st,lid,date,Math.random);scoresBy[id+'|'+lid]=sc;st.attempts.push({date,level:lid,scores:sc,batch:{...batchForStudent(st),days:[...batchForStudent(st).days]}})})});
-  if(date>state.today)state.today=date;
-  if(levelForDate(date)&&levelIds.includes(levelForDate(date).id))state.done[date]=true;
-  invalidate();
-  const rows=ids.flatMap(id=>{const b=before.get(id),a=ev(S(id));
-    return levelIds.map((lid,li)=>({id,level:lid,scores:scoresBy[id+'|'+lid],newSkills:skillsOf(lid).filter(s=>!b.sk[s.id].earned&&a.sk[s.id].earned).map(s=>s.id),
-      had:skillsOf(lid).filter(s=>b.sk[s.id].earned).map(s=>s.id),levels:li===levelIds.length-1?LEVELS.filter(L=>!b.lv[L.id]&&a.lv[L.id]).map(L=>L.id):[]}))});
-  const nb=rows.reduce((x,r)=>x+r.newSkills.length,0),ups=rows.flatMap(r=>r.levels.map(l=>S(r.id).name.split(' ')[0]+' → '+LV[l].award));
-  const names=levelIds.map(l=>LV[l].name).join(' + ');
-  state.log.unshift({date,kind:levelIds[0],text:`${names} assessment recorded for ${ids.length} ${ids.length>1?'students':'student'}: ${nb} new skill ${nb===1?'badge':'badges'}${ups.length?'; level-ups: '+ups.join(', '):''}.`});
-  ui.results={date,levels:levelIds,students:ids.length,rows};ui.prof=null;
-  render();if(ups.length)confetti();return true}
-
-/* ---------------- simulator ---------------- */
-let sim={tab:'run',student:null,level:'spark',date:null,scores:null};
-function simDates(levelId){const L=LV[levelId];const out=[{v:state.today,l:'Today, off-cycle (placement)'}];
-  let s=state.today;for(let i=0;i<3;i++){s=nextDayFor(L.idx,i?addDays(s,1):s);out.push({v:s,l:fmt(s)+' · '+L.name+' day'})}return out}
-function renderSim(){
-  const el=document.getElementById('sim');if(el.hidden)return;
-  const list=visible();
-  if(!sim.student||!list.some(st=>st.id===sim.student))sim.student=list[0]?.id||null;
-  const st=sim.student?S(sim.student):null;
-  const options=st&&batchForStudent(st)?assessmentOptions(st):[];if(!options.some(option=>option.L.id===sim.level)){sim.level=options[0]?.L.id||null;sim.scores=null;sim.date=null}
-  if(st&&sim.level&&!sim.scores)sim.scores=genScores(st,sim.level,sim.date||state.today,Math.random);
-  const dates=sim.level?simDates(sim.level):[];if(!sim.date||!dates.some(d=>d.v===sim.date))sim.date=dates[0]?.v||null;
-  let body='';
-  if(sim.tab==='run'){const e=st?ev(st):null;
-    body=st?`<p class="muted" style="margin:0">Assessment data is the only event that changes a badge. Current and plus-one collections include all four skills; cleared collections cannot be repeated.</p>
-     <div class="row2"><div class="field"><label for="simStu">Student</label><select id="simStu">${list.map(s=>`<option value="${s.id}" ${s.id===st.id?'selected':''}>${portalEscape(s.name)}</option>`).join('')}</select></div>
-      <div class="field"><label for="simLvl">Assessment</label><select id="simLvl">${options.map(option=>`<option value="${option.L.id}" ${option.L.id===sim.level?'selected':''}>${option.L.name}${option.kind==='plus-one'?' · Plus-one':''} · all ${option.skillIds.length} skills</option>`).join('')}</select></div></div>
-     ${!options.length?'<div class="empty">No eligible assessment collections. Cleared collections cannot be repeated; a valid training batch is required.</div>':`<div class="field"><label for="simDate">Date</label><select id="simDate">${dates.map(d=>`<option value="${d.v}" ${d.v===sim.date?'selected':''}>${d.l}</option>`).join('')}</select></div>
-     <div class="note">${portalEscape(st.name.split(' ')[0])}: ${lvlChip(e.level)} · ${e.earnedCount}/16 badges${sim.level&&assessmentEligibility(st,sim.level).kind==='plus-one'?' · Plus-one · full collection':''}</div>
-     <div><div class="ch" style="margin-bottom:8px"><h3 class="grow">AI scores · pass mark ${rules.threshold}</h3><button class="btn sm" data-act="reroll">Re-roll</button><button class="btn sm" data-act="allpass">All pass</button></div>
-     <div class="vids">${skillsOf(sim.level).map(s=>`<div><div class="eyebrow" style="margin:4px 0">${portalEscape(s.name)}${e.sk[s.id].earned?' · already earned':''}</div>${s.videos.map(v=>{const x=sim.scores[v.id];return `<div class="slider"><span>${v.label}</span><input type="range" min="0" max="100" value="${x}" data-score="${v.id}" aria-label="${v.label} score"><b class="num ${x>=rules.threshold?'p':'f'}" id="sv-${v.id.replace('.','-')}">${x}</b></div>`}).join('')}</div>`).join('')}</div></div>
-     <button class="btn primary" data-act="submitSim">Submit to AI scoring</button>`}`:'<div class="empty">No students. Onboard one first.</div>'}
-  else if(sim.tab==='onboard'){
-    const coaches=coachList().filter(c=>roleKind()!=='assistant'||c.id===ui.role);
-    body=`<p class="muted" style="margin:0">A new student starts with 0 badges. A transfer can take placement tests straight away.</p>
-     <div class="field"><label for="obName">Name</label><input id="obName" type="text" value="Neel Varma" autocomplete="off"></div>
-     <div class="row2"><div class="field"><label for="obAge">Age</label><input id="obAge" type="number" min="4" max="18" value="8"></div>
-      <div class="field"><label for="obCoach">Coach</label><select id="obCoach">${coaches.map(c=>`<option value="${c.id}">${portalEscape(c.name)}</option>`).join('')}</select></div></div>
-     <div class="field"><label for="obSkill">Prior skill (hidden from coach, drives simulated AI scores)</label><select id="obSkill"><option value="62">Beginner</option><option value="76" selected>Some coaching</option><option value="92">Strong transfer</option></select></div>
-     <div class="radio" id="obPlace"><label class="on"><input type="radio" name="place" value="none" checked><span><b>Start at Spark</b><br><span class="muted">Waits for the next Spark day.</span></span></label>
-      <label><input type="radio" name="place" value="placement"><span><b>Placement today</b><br><span class="muted">Records Spark and Scout tests now; whatever they pass becomes their starting point.</span></span></label></div>
-     <button class="btn primary" data-act="onboard">Onboard student</button>`}
-  else if(sim.tab==='rules'){
-    body=`<div class="field"><label for="thr">Pass mark per video: <b class="num" id="thrV">${rules.threshold}</b></label><input id="thr" type="range" min="50" max="90" step="1" value="${rules.threshold}" style="accent-color:var(--brand)"></div>
-     <div class="field"><label>Level badge rule</label><div class="radio">
-      <label class="${rules.levelRule==='tier'?'on':''}"><input type="radio" name="lr" value="tier" ${rules.levelRule==='tier'?'checked':''}><span><b>Complete the column</b> (PSB sheet + workshop)<br><span class="muted">All 4 skills of a column and every column before it. A Spark kid who passes a Star skill keeps that skill badge but doesn't get Star until Scout is done.</span></span></label>
-      <label class="${rules.levelRule==='count'?'on':''}"><input type="radio" name="lr" value="count" ${rules.levelRule==='count'?'checked':''}><span><b>Count badges</b> (Arun's note)<br><span class="muted">Any 4 skill badges = Scout, 8 = Star, 12 = Champ, 16 = all done.</span></span></label></div></div>
-     <p class="note">Changing a rule replays every student's history, so you can compare the two. In the real product a badge already awarded would never be taken away.</p>
-     <div class="field"><label>Scenario</label><div class="row2"><button class="btn" data-act="scenario" data-s="seed">Seeded academy</button><button class="btn" data-act="scenario" data-s="dry">4-athlete dry run</button></div></div>`}
-  else body=`<div class="list log">${state.log.map(l=>`<div class="li"><span class="dot" style="background:${LV[l.kind]?`var(--t-${l.kind})`:'var(--subtle)'}"></span><div class="grow">${portalEscape(l.text)}<small>${fmt(l.date)}</small></div></div>`).join('')}</div>`;
-  el.innerHTML=`<div class="sh"><div class="grow"><h2>Event simulator</h2><div class="muted" style="font-size:12px">Feed events in and watch badges change</div></div><button class="x" data-act="closeSim" aria-label="Close simulator">${ic('close')}</button></div>
-   <div class="tabs">${[['run','Assessment result'],['onboard','Onboard'],['rules','Rules'],['log','Event log']].map(([t,l])=>`<button class="tab ${sim.tab===t?'on':''}" data-act="stab" data-t="${t}">${l}</button>`).join('')}</div>
-   <div class="sb">${body}</div>`}
-
 /* ---------------- render ---------------- */
 /* Navigation memory: a "back" link after jumping from one screen to another, and browser Back support. */
 function markBack(){if(ui.view)ui.backTo={view:ui.view,scroll:typeof scrollY==='number'?scrollY:0}}
@@ -1023,7 +898,7 @@ function render(){
   main.innerHTML=v();
   if(fid){const el=document.getElementById(fid);if(el){el.focus();try{el.setSelectionRange(fpos,fpos)}catch(_){}}}
   const ll2=document.getElementById('libList');if(ll2)ll2.scrollTop=lsc;
-  renderModal();renderSim();portalDecorate();renderNotif();portalSyncHistory()}
+  renderModal();portalDecorate();renderNotif();portalSyncHistory();globalThis.PSBLive?.afterRender()}
 let undoAction=null;
 function toast(t,undo){const el=document.createElement('div');el.textContent=t;if(undo){undoAction=undo;const b=document.createElement('button');b.className='toast-undo';b.dataset.act='undo';b.textContent='Undo';el.append(' ',b)}document.getElementById('toast').appendChild(el);setTimeout(()=>el.remove(),undo?6000:2600)}
 function removeSkillSet(id){const i=SKILLS.findIndex(s=>s.id===id),st=SKILLS[i];if(!st||!st.custom)return false;const skills=MAP[id]||[];SKILLS.splice(i,1);delete SK[id];delete MAP[id];if(ui.mapSel===id)ui.mapSel=(SKILLS.find(s=>s.tier===st.tier)||SKILLS[0]).id;invalidate();
@@ -1037,9 +912,9 @@ function renderAcct(){const k=roleKind(),M=me();
   const item=(id,name,sub,kind)=>`<button role="menuitem" class="${ui.role===id?'on':''}" data-act="asRole" data-id="${id}"><span class="av k-${kind}">${kind==='admin'?'PSB':coachFace(CO[id])}</span><span class="grow"><b>${portalEscape(name)}</b><small>${portalEscape(sub)}</small></span>${ui.role===id?`<span class="ck">${ic('check')}</span>`:''}</button>`;
   document.getElementById('acctMenu').innerHTML=`<div class="eyebrow">Academy account</div>${item('admin',ACADEMY.name,ACADEMY.desc,'admin')}
    <div class="eyebrow">Head coach</div>${COACHES.filter(c=>c.role==='head').map(c=>item(c.id,c.name,'All venues · assigns players','head')).join('')}
-   <div class="eyebrow">Coaches</div>${coachList().map(c=>item(c.id,c.name,c.venues.map(v=>VE[v].name).join(' · '),'assistant')).join('')}`}
+   <div class="eyebrow">Coaches</div>${coachList().map(c=>item(c.id,c.name,c.venues.map(v=>VE[v].name).join(' · '),'assistant')).join('')}${globalThis.PSBLive?.accountHTML()||''}`}
 function setAcctMenu(open){const m=document.getElementById('acctMenu');m.hidden=!open;document.getElementById('acctBtn').setAttribute('aria-expanded',open)}
-function setSim(open){const el=document.getElementById('sim');el.hidden=!open;document.getElementById('simBtn').setAttribute('aria-pressed',open);if(open)renderSim()}
+
 
 document.addEventListener('click',e=>{
   if(!e.target.closest('.acct'))setAcctMenu(false);
@@ -1077,14 +952,11 @@ document.addEventListener('click',e=>{
     case 'savePlannerStudents':{const p=ui.plannerPicker;if(p&&plannerSaveAssignments(p.date,[...p.ids])){ui.plannerPicker=null;render();toast('Assessment students saved')}else toast('Eligibility changed. Reopen Add students to review the collection.');break}
     case 'removePlannerStudent':if(plannerRemoveStudent(ui.planDay,d.id)){render();toast('Student removed from assessment')}break;
     case 'plannerHistory':openProfile(d.id,'history');break;
-    case 'runPlan':{const day=ui.planDay;runSession(day,levelForDate(day).id,state.plans[day]);break}
     case 'notifReadAll':alertsFor().forEach(x=>notifSeen.add(notifKey(x)));renderNotif();break;
     case 'toggleFilters':ui.filtersOpen=!ui.filtersOpen;render();break;
     case 'absent':ui.absent.has(d.id)?ui.absent.delete(d.id):ui.absent.add(d.id);render();break;
-    case 'openSim':setSim(document.getElementById('sim').hidden);break;
-    case 'closeSim':setSim(false);break;
     case 'acctMenu':setAcctMenu(document.getElementById('acctMenu').hidden);break;
-    case 'asRole':ui.backTo=null;ui.coachProf=null;agent.log=[];agent.pending=null;ui.statusVenue=null;ui.dayBatch=null;ui.plannerBatch='all';ui.plannerPicker=null;ui.venueMove=null;portalRememberRole(d.id);ui.skill=null;ui.insight=null;ui.role=d.id;ui.filter='all';ui.coachF='all';ui.venueF='all';ui.absent=new Set();ui.prof=null;ui.form=null;sim.student=null;sim.scores=null;setAcctMenu(false);
+    case 'asRole':ui.backTo=null;ui.coachProf=null;agent.log=[];agent.pending=null;ui.statusVenue=null;ui.dayBatch=null;ui.plannerBatch='all';ui.plannerPicker=null;ui.venueMove=null;portalRememberRole(d.id);ui.skill=null;ui.insight=null;ui.role=d.id;ui.filter='all';ui.coachF='all';ui.venueF='all';ui.absent=new Set();ui.prof=null;ui.form=null;setAcctMenu(false);
       if(roleKind()==='assistant'&&ui.group==='coach')ui.group='venue';render();toast('Now viewing as '+me().name);break;
     case 'group':ui.group=d.g;render();break;
     case 'curSel':portalOpenSkill(d.s);break;
@@ -1107,7 +979,7 @@ document.addEventListener('click',e=>{
     case 'agentAddAll':{const p=agent.pending;if(!p)break;const ids=p.ids.filter(id=>visible().some(s=>s.id===id));if(plannerSaveAssignments(p.date,[...(state.plans[p.date]||[]),...ids])){agent.pending=null;agent.log.push({who:'bot',html:`<p>Done. ${ids.length} ${ids.length===1?'student':'students'} added to the ${levelForDate(p.date).name} assessment on <b>${fmt(p.date)}</b>.</p><button class="btn sm" data-act="plan" data-d="${p.date}">Review in planner</button>`});render();renderAgent();toast(`${ids.length} added to ${fmt(p.date)}`)}else toast('Eligibility changed. Open the planner to review.');break}
     case 'agentOpen':{const v=['students','planner','overview','dayplan'].includes(d.v)?d.v:'students';if(v==='overview'&&roleKind()==='assistant')break;ui.view=v;if(v==='students'){ui.filter=d.f||'all';ui.q='';ui.coachF='all';ui.venueF=d.venue&&VE[d.venue]?d.venue:'all'}render();scrollTo(0,0);break}
     case 'resetFilters':ui.filter='all';ui.q='';ui.venueF='all';ui.coachF='all';render();break;
-    case 'playVid':toast(`Sample clip · ${d.l} (the real recording plays here)`);break;
+    case 'playVid':if(ui.prof&&typeof PSBDay!=='undefined'){ui.prof.tab='videos';renderModal()}else toast(`${d.l}: no recorded video yet`);break;
     case 'mapSel':ui.mapSel=d.s;render();break;
     case 'delSet':{const name=SK[d.s]?.name,undo=removeSkillSet(d.s);if(undo){render();toast(`${name} removed`,()=>{undo();render()})}break}
     case 'delSkill':{const name=LK[d.k]?.name,undo=removeLibrarySkill(d.k);if(undo){render();toast(`${name} deleted from the library`,()=>{undo();render()})}break}
@@ -1128,36 +1000,34 @@ document.addEventListener('click',e=>{
     case 'editBatch':if(roleKind()!=='assistant'&&(state.batches||[]).some(b=>b.id===d.id)){ui.form={type:'batch',id:d.id};renderModal()}break;
     case 'saveBatch':{if(roleKind()==='assistant')break;const result=saveBatch({name:document.getElementById('bName').value,coachId:document.getElementById('bCoach').value,venue:document.getElementById('bVenue').value,start:document.getElementById('bStart').value,end:document.getElementById('bEnd').value,days:[...document.querySelectorAll('[name=bDay]:checked')].map(el=>+el.value)},ui.form?.id);if(result.ok){ui.form=null;render();toast('Training batch saved')}else document.getElementById('batchFormError').textContent=result.error;break}
     case 'addPlayer':ui.form={type:'player'};renderModal();setTimeout(()=>document.getElementById('fName')?.focus(),30);break;
+    case 'addVenue':if(roleKind()!=='admin')break;ui.form={type:'venue'};renderModal();setTimeout(()=>document.getElementById('fName')?.focus(),30);break;
     case 'addCoach':ui.form={type:'coach'};renderModal();setTimeout(()=>document.getElementById('fName')?.focus(),30);break;
     case 'closeForm':ui.form=null;renderModal();break;
     case 'saveForm':{const name=document.getElementById('fName').value.trim();if(!name){document.getElementById('fName').focus();toast('Enter a name first');break}
-      if(ui.form.type==='player'){const selectedBatch=(state.batches||[]).find(b=>b.id===document.getElementById('fPlayerBatch').value);if(!selectedBatch||selectedBatch.coachId!==document.getElementById('fCoach').value||selectedBatch.venue!==document.getElementById('fVenue').value||(roleKind()==='assistant'&&selectedBatch.coachId!==ui.role)){toast('Choose a valid training batch for this coach and venue.');break}const coachId=document.getElementById('fCoach').value,venue=document.getElementById('fVenue').value,age=+document.getElementById('fAge').value||8;
-        const st={id:'n'+Date.now(),name,age,coachId,venue,batchId:selectedBatch.id,joined:state.today,ability:70+Math.round(Math.random()*12),weak:null,attempts:[],notified:[],note:'New this week',...(validPhoto(ui.form.photo)?{photo:ui.form.photo}:{})};
+      if(ui.form.type==='venue'){if(VENUES.some(v=>!v.placeholder&&v.name.toLowerCase()===name.toLowerCase())){toast('There is already a venue with this name');break}
+        const btn=document.getElementById('fVenueSave');btn.disabled=true;const note=document.getElementById('fVenueNote').value.trim();
+        PSBLive.addVenue(name,note).then(v=>{ui.form=null;state.log.unshift({date:state.today,kind:'info',text:`Added venue ${v.name}.`});render();toast(`${v.name} added`)})
+          .catch(e=>{btn.disabled=false;toast('Venue not added: '+(e.message||'try again'))});break}
+      if(ui.form.type==='player'){const selectedBatch=(state.batches||[]).find(b=>b.id===document.getElementById('fPlayerBatch').value);if(!selectedBatch||selectedBatch.coachId!==document.getElementById('fCoach').value||selectedBatch.venue!==document.getElementById('fVenue').value||(roleKind()==='assistant'&&selectedBatch.coachId!==ui.role)){toast('Choose a valid training batch for this coach and venue.');break}const coachId=document.getElementById('fCoach').value,venue=document.getElementById('fVenue').value,phone=PSBApi.normalizePhone(document.getElementById('fPhone').value);
+        const dob=document.getElementById('fDob').value,gender=document.getElementById('fGender').value,age=PSBApi.ageFrom(dob,state.today);
+        if(!/^[\p{L}][\p{L}\p{M} .'-]*$/u.test(name)){document.getElementById('fName').focus();toast('Use letters only in the player’s name');break}
+        if((age==null||age<3)){document.getElementById('fDob').focus();toast('Enter the player’s date of birth');break}
+        if(!gender){document.getElementById('fGender').focus();toast('Select the player’s gender');break}
+        if(!phone){document.getElementById('fPhone').focus();toast('Enter the parent’s 10-digit mobile number');break}
+        if(state.students.some(x=>x.phone?.number===phone.number)){toast('A player with this phone number is already in the academy');break}
+        const st={id:'n'+Date.now(),name,age,coachId,venue,batchId:selectedBatch.id,joined:state.today,ability:0,weak:null,attempts:[],notified:[],note:'New this week',...(phone?{phone}:{}),...(dob?{dob}:{}),...(gender?{gender}:{}),...(validPhoto(ui.form.photo)?{photo:ui.form.photo}:{})};
         state.students.push(st);invalidate();state.log.unshift({date:state.today,kind:'info',text:`Added ${name} at ${VE[venue].name} under ${CO[coachId].name}: starts at Spark, 0 skill badges.`});
         ui.form=null;ui.filter='all';ui.q='';render();toast(`${name} added · starts at Spark`)}
       else{const role=document.querySelector('input[name=frole]:checked').value,venues=[...document.querySelectorAll('input[name=fven]:checked')].map(x=>x.value);
+        const cphone=PSBApi.normalizePhone(document.getElementById('fPhone').value);
+        if(!cphone){document.getElementById('fPhone').focus();toast('Enter the coach’s 10-digit mobile number');break}
+        if(COACHES.some(x=>x.phone?.number===cphone.number)){toast('A coach with this phone number is already in the academy');break}
+        if(state.students.some(x=>x.phone?.number===cphone.number)){toast('That number belongs to a player, so it can’t be used for a coach');break}
         const batchStart=document.getElementById('fBatchStart').value,batchEnd=document.getElementById('fBatchEnd').value;if(role==='assistant'&&(!batchStart||!batchEnd||batchStart>=batchEnd)){toast('Choose a valid batch start and end time.');break}
-        const c={id:'c'+Date.now(),name,role,title:role==='head'?'Head coach':'Coach',venues:role==='head'?VENUES.map(v=>v.id):(venues.length?venues:['mal']),batch:role==='head'?'All venues':(document.getElementById('fBatch').value.trim()||'Batch to be set'),joined:state.today,...(validPhoto(ui.form.photo)?{photo:ui.form.photo}:{})};
+        const c={id:'c'+Date.now(),name,role,title:role==='head'?'Head coach':'Coach',venues:role==='head'?VENUES.map(v=>v.id):(venues.length?venues:[VENUES[0].id]),batch:role==='head'?'All venues':(document.getElementById('fBatch').value.trim()||'Batch to be set'),joined:state.today,...(cphone?{phone:cphone}:{}),...(validPhoto(ui.form.photo)?{photo:ui.form.photo}:{})};
         COACHES.push(c);CO[c.id]=c;if(c.role==='assistant')state.batches.push({id:'batch-'+c.id+'-'+c.venues[0],name:document.getElementById('fBatch').value.trim()||'First training batch',coachId:c.id,venue:c.venues[0],days:[1,3,5],start:batchStart,end:batchEnd});state.log.unshift({date:state.today,kind:'info',text:`Added ${c.title.toLowerCase()} ${name}.`});
         ui.form=null;render();toast(`${name} added as ${c.title.toLowerCase()}`)}
       break}
-    case 'stab':sim.tab=d.t;renderSim();break;
-    case 'reroll':sim.scores=null;renderSim();break;
-    case 'allpass':Object.keys(sim.scores).forEach(k=>sim.scores[k]=Math.max(sim.scores[k],rules.threshold+4));renderSim();break;
-    case 'submitSim':{const st=S(sim.student);if(!st||!sim.level||!sim.scores)break;runSession(sim.date,sim.level,[st.id],{[st.id]:{...sim.scores}});sim.scores=null;renderSim();break}
-    case 'onboard':{
-      const name=document.getElementById('obName').value.trim()||'New student',age=+document.getElementById('obAge').value||8,coachId=document.getElementById('obCoach').value,ability=+document.getElementById('obSkill').value;
-      if(!CO[coachId]||CO[coachId].role!=='assistant'||(roleKind()==='assistant'&&coachId!==ui.role)){toast('Choose a coach within your assigned scope.');break}
-      const place=document.querySelector('input[name=place]:checked').value;
-      const firstBatch=(state.batches||[]).find(b=>b.coachId===coachId);if(!firstBatch){toast('Create a training batch for this coach before onboarding.');break}
-      const st={id:'n'+Date.now(),name,age,coachId,venue:firstBatch.venue,batchId:firstBatch.id,joined:state.today,ability:ability+Math.round(Math.random()*6-3),weak:null,attempts:[],notified:[],note:place==='placement'?'Placement tests on joining':''};
-      state.students.push(st);invalidate();state.log.unshift({date:state.today,kind:'info',text:`Onboarded ${name} under ${CO[coachId].name}: 0 badges, starts at Spark.`});
-      if(place==='placement'){runSession(state.today,['spark','scout'],[st.id]);toast(`${name} placed with ${ev(st).earnedCount} badges from placement tests`)}
-      else{toast(`${name} onboarded with 0 badges`);sim.student=st.id;sim.scores=null;render()}
-      break}
-    case 'scenario':state=d.s==='dry'?dryRun():seeded();sim.level='spark';sim.date=null;invalidate();ui.prof=null;ui.results=null;ui.planDay=null;ui.dayBatch=null;ui.plannerBatch='all';ui.absent=new Set();sim.student=null;sim.scores=null;
-      if(d.s==='dry'){ui.role='c1';ui.view='students'}
-      toast(d.s==='dry'?'Dry run loaded: 4 athletes at 0 badges':'Seeded academy loaded');render();break;
   }});
 document.addEventListener('change',e=>{const t=e.target;
   if(t.id==='fPhoto'||t.dataset.photoStudent){const file=t.files?.[0];if(!file)return;readPhoto(file).then(url=>{if(t.id==='fPhoto'){if(!ui.form)return;ui.form.photo=url;const prev=document.getElementById('fPhotoPreview');if(prev)prev.innerHTML=`<img class="face-photo" src="${url}" alt="">`}else{const st=S(t.dataset.photoStudent);if(!st||!visible().some(x=>x.id===st.id))return;st.photo=url;render();toast('Photo updated')}}).catch(err=>toast(err.message));return}
@@ -1183,23 +1053,17 @@ document.addEventListener('change',e=>{const t=e.target;
   if(t.name==='frole'){document.querySelectorAll('#fRole label').forEach(l=>l.classList.toggle('on',l.contains(document.querySelector('input[name=frole]:checked'))));return}
   if(t.dataset.coach){const st=S(t.dataset.coach),batch=(state.batches||[]).find(b=>b.coachId===t.value&&b.venue===st.venue);if(!batch||!assignStudentBatch(st.id,batch.id)){toast('This coach needs a training batch at the player’s venue.');render();return}toast(`${st.name} assigned to ${CO[t.value].name}`);render();return}
   if(t.dataset.pick)return;
-  if(t.id==='simStu'){sim.student=t.value;sim.scores=null;renderSim()}
-  if(t.id==='simLvl'){sim.level=t.value;sim.scores=null;sim.date=null;renderSim()}
-  if(t.id==='simDate'){sim.date=t.value}
-  if(t.name==='lr'){rules.levelRule=t.value;invalidate();toast('Level rule changed: every badge replayed');render()}
-  if(t.name==='place'){document.querySelectorAll('#obPlace label').forEach(l=>l.classList.toggle('on',l.contains(document.querySelector('input[name=place]:checked'))))}
-  if(t.id==='thr'){rules.threshold=+t.value;invalidate();toast(`Pass mark set to ${rules.threshold}: badges replayed`);render()}});
+});
 document.addEventListener('input',e=>{const t=e.target;
   if(t.dataset.reportNote){const st=S(t.dataset.reportNote);if(st)st.reportNote=t.value.slice(0,400);return}
   if(t.id==='plannerStudentSearch'&&ui.plannerPicker){const pos=t.selectionStart;ui.plannerPicker.query=t.value;renderModal();const search=document.getElementById('plannerStudentSearch');search.focus();try{search.setSelectionRange(pos,pos)}catch(_){}return}
   if(t.id==='libQ'){ui.libQ=t.value;render();return}
   if(t.id==='q'){ui.q=t.value;render()}
-  if(t.dataset.score){const x=+t.value;sim.scores[t.dataset.score]=x;const b=document.getElementById('sv-'+t.dataset.score.replace('.','-'));b.textContent=x;b.className='num '+(x>=rules.threshold?'p':'f')}
-  if(t.id==='thr'){document.getElementById('thrV').textContent=t.value}});
+});
 document.addEventListener('submit',e=>{if(e.target.id==='agentForm'){e.preventDefault();const i=document.getElementById('agentInput');agentAsk(i.value);}});
 document.addEventListener('keydown',e=>{
   if(e.key==='Enter'&&e.target.matches&&e.target.matches('[role=button][data-act=prof]')){openProfile(e.target.dataset.id);return}
-  if(e.key==='Escape'){setAcctMenu(false);const notifOpen=!document.getElementById('notifMenu')?.hidden;setNotif(false);if(ui.plannerPicker||ui.skill||ui.insight||ui.coachProf||ui.results||ui.prof||ui.form){portalCloseModal()}else if(notifOpen)document.getElementById('notifBtn')?.focus();else if(agent.open)setAgent(false);else setSim(false)}});
+  if(e.key==='Escape'){setAcctMenu(false);const notifOpen=!document.getElementById('notifMenu')?.hidden;setNotif(false);if(ui.plannerPicker||ui.skill||ui.insight||ui.coachProf||ui.results||ui.prof||ui.form){portalCloseModal()}else if(notifOpen)document.getElementById('notifBtn')?.focus();else if(agent.open)setAgent(false)}});
 
 
 function moveSet(id,col){const st=SK[id];if(!st||st.tier===col)return;st.tier=col;invalidate();render();toast(`${st.name} moved to the ${LV[col].name} badge · badges replayed`)}
@@ -1251,8 +1115,8 @@ function renderModal(){
  const m=document.getElementById('modal'),wasOpen=!m.hidden,active=document.activeElement;
  if(!wasOpen&&active){portalModalFocus={node:active,id:active.id,act:active.dataset?.act,data:{...active.dataset}};}
  renderModalContent();
- const open=!m.hidden,shell=document.querySelector('.portal-shell'),simEl=document.getElementById('sim');
- if(shell)shell.inert=open;if(simEl)simEl.inert=open;
+ const open=!m.hidden,shell=document.querySelector('.portal-shell');
+ if(shell)shell.inert=open;
  document.body.classList.toggle('portal-modal-open',open);
  if(open){const key=ui.plannerPicker?'planner-picker':ui.skill?'skill:'+ui.skill.id:ui.insight?'insight:'+ui.insight.kind:ui.coachProf?'coach:'+ui.coachProf:ui.results?'results':ui.form?'form:'+ui.form.type:'profile:'+ui.prof?.id;
   if(key!==portalModalKey||!m.contains(document.activeElement)){const returning=portalModalKey?.startsWith('skill:')&&key.startsWith('profile:');const target=returning?[...m.querySelectorAll('[data-act=selSkill]')].find(el=>el.dataset.s===ui.prof?.sel):m.querySelector('.x,button,input,select,[tabindex="0"]');if(target)target.focus({preventScroll:true});}portalModalKey=key;
@@ -1303,5 +1167,6 @@ function portalInstallPreviewChrome(){
 portalInstallPreviewChrome();
 window.addEventListener('scroll',()=>document.getElementById('agentFab')?.classList.toggle('is-compact',scrollY>160),{passive:true});
 portalRestoreRole();
-state=seeded();render();
+// The portal always runs against the Academy Assessment backend: sign in, then load the academy.
+PSBLive.start();
 if(agentStartPref())setAgent(true);

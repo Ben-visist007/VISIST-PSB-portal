@@ -6,7 +6,19 @@ import crypto from 'node:crypto';
 const reference=fs.readFileSync(new URL('../reference/psb-skill-badges.html',import.meta.url),'utf8');
 const original=reference.match(/<script[^>]*>([\s\S]*?)<\/script>/)[1];
 const coaching=fs.readFileSync(new URL('../js/coaching-logic.js',import.meta.url),'utf8');
-const active=fs.readFileSync(new URL('../js/workspace.js',import.meta.url),'utf8');
+// The portal's badge videos now follow the VISIST skill sheet (PSB feedback F-02). These parity checks
+// compare the award engine with the original prototype, so they run the portal with the prototype's videos.
+const PROTOTYPE_VIDEOS=[
+  ["[['fh','Forehand Grip (FG)'],['bh','Backhand Grip (BG)']]","[['fh','Forehand grip'],['bh','Backhand grip']]"],
+  ["[['fh','Forehand AirToss (FA)'],['bh','Backhand AirToss (BA)']]","[['fh','10 forehand air tosses'],['bh','10 backhand air tosses']]"],
+  ["[['ofk','One-Step Forehand Keep (OFK)'],['obk','One-Step Backhand Keep (OBK)'],['ofl','One-Step Forehand Lift (OFL)'],['obl','One-Step Backhand Lift (OBL)']]","[['keep','Net keep'],['lift','Underarm lift']]"],
+  ["[['bh','Backhand Serve (BS)']]","[['bh','Backhand low serves'],['acc','Accuracy to target']]"],
+  ["[['tc','Throwing & Catching (TC)']]","[['throw','Underarm throw & catch'],['opp','Opposite-hand catch ×10']]"],
+  ["[['clear','Clear'],['drop','Drop'],['smash','Smash (SM)']]","[['clear','Clear'],['drop','Drop'],['smash','Smash']]"],
+  ["[['sj','Split Jumps (SJ)'],['stj','Stationary Jumping (STJ)'],['ladder','High knees & shuffle (ladder)']]","[['hops','Hops & split jumps'],['ladder','High knees & shuffle (ladder)']]"],
+  ["[['clear','Clear + follow-up'],['drop','Drop + follow-up'],['smash','Smash (SM) + follow-up']]","[['clear','Clear + follow-up'],['drop','Drop + follow-up'],['smash','Smash + follow-up']]"]];
+const withPrototypeVideos=src=>PROTOTYPE_VIDEOS.reduce((out,[now,was])=>{if(!out.includes(now))throw new Error('Badge videos changed: '+now);return out.replace(now,was)},src);
+const active=withPrototypeVideos(fs.readFileSync(new URL('../js/workspace.js',import.meta.url),'utf8'));
 function load(code){const node={hidden:true,inert:false,setAttribute(){},classList:{toggle(){}},insertAdjacentHTML(){}};const context=vm.createContext({console,Date,Math,Map,Set,Intl,Array,Object,String,Number,JSON,parseInt,parseFloat,isNaN,document:{body:node,getElementById:()=>node,querySelector:()=>node,addEventListener(){}},window:{addEventListener(){}},matchMedia:()=>({matches:false}),setTimeout:()=>0,requestAnimationFrame:()=>0});vm.runInContext(coaching,context);vm.runInContext(code.replace('state=seeded();render();','state=seeded();'),context);return context;}
 const read=(context,expression)=>JSON.parse(vm.runInContext('JSON.stringify('+expression+')',context));
 const text=html=>html.replace(/<svg\b[\s\S]*?<\/svg>/g,'').replace(/<[^>]*>/g,' ').replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/\s+/g,' ').trim();

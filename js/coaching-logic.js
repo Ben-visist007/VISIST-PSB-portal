@@ -68,7 +68,9 @@
     }
 
     const groups = [];
-    let remaining = [...active], available = limit - (complete.length ? 1 : 0);
+    // Completed players get their own continued-practice group only when there are at least two of them;
+    // a single one joins another group (see below), so they don't use up a teaching group.
+    let remaining = [...active], available = limit - (complete.length > 1 ? 1 : 0);
     // A solitary remediation group is exceptional, based on repeated failures and a unique gap.
     if (available > 1 && remaining.length >= 3) {
       const urgent = remaining.flatMap(id => ready.get(id)

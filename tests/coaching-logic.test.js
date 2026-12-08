@@ -168,3 +168,16 @@ test('varied cohorts retain every learner once, never exceed three groups or ass
     }
   }
 });
+
+test('a single completed player does not take a teaching group away from the others', () => {
+  const players = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map(player);
+  const data = { a: progress(['spark0']), b: progress(['spark0']), c: progress(['spark1']), d: progress(['spark1']), e: progress(['spark2']), f: progress(['spark2']), g: progress([]) };
+  const result = group(players, data, { maxGroups: 3 });
+  assert.equal(result.groups.length, 3, 'three different needs fit in three groups');
+  assert.deepEqual(result.groups.flatMap(item => item.studentIds).sort(), ['a', 'b', 'c', 'd', 'e', 'f', 'g']);
+  assert.deepEqual(result.complete, ['g']);
+  // Two or more completed players still get their own continued-practice group.
+  const two = group([...players, player('h')], { ...data, h: progress([]) }, { maxGroups: 3 });
+  assert(two.groups.length <= 3);
+  assert(two.groups.some(item => item.kind === 'continued-practice'));
+});

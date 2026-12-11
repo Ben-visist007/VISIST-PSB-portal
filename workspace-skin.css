@@ -511,3 +511,86 @@ body{font-size:14px;line-height:1.55}h1{font-size:32px;line-height:1.15;letter-s
 @media(prefers-reduced-motion:reduce){.visist-detail .visist-cov svg{transition:none}}
 
 .planner-assigned-row:has(.skills-run) .planner-student{align-items:flex-start}.planner-assigned-row:has(.skills-run) .planner-student>.av{margin-top:2px}
+/* Dashboard summary cards (Dec review #3): one coloured card per metric, big number, clear label. */
+.overview-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.kpi-card{--k:var(--brand);--ks:#e9f4ec;display:flex;flex-direction:column;align-items:stretch;gap:6px;min-height:132px;padding:16px 18px 15px;text-align:left;font:inherit;color:var(--fg);cursor:pointer;background:linear-gradient(160deg,var(--ks),#fff 78%);border:1px solid color-mix(in srgb,var(--k) 22%,#e3e8df);border-top:4px solid var(--k);border-radius:12px;transition:box-shadow .18s,transform .18s,border-color .18s}
+.kpi-card:hover{transform:translateY(-2px);box-shadow:0 8px 22px color-mix(in srgb,var(--k) 16%,transparent);border-color:color-mix(in srgb,var(--k) 45%,#e3e8df)}
+.kpi-card:focus-visible{outline:3px solid color-mix(in srgb,var(--k) 45%,transparent);outline-offset:2px}
+.kpi-skill{--k:#a77a0c;--ks:#fbf3dc}.kpi-level{--k:#3d4f8f;--ks:#e9ecf8}.kpi-attn{--k:var(--danger);--ks:#fdeceb}
+.kpi-head{display:flex;align-items:center;gap:9px}
+.kpi-ic{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:9px;background:#fff;color:var(--k);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--k) 25%,transparent)}
+.kpi-title{flex:1;font-size:14px;font-weight:700;line-height:1.3;color:var(--fg)}
+.kpi-card .go-arrow{color:var(--k);font-size:15px}
+.kpi-v{font-family:var(--font-head);font-size:42px;line-height:1;letter-spacing:-1px;color:var(--k);margin-top:8px}
+.kpi-players .kpi-v{color:var(--fg)}
+.kpi-sub{margin-top:auto;display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;font-size:13px;color:#5d6f61}
+.kpi-sub .trend{position:static;margin:0;font-size:11px;padding:1px 7px}
+@media(max-width:980px){.overview-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}
+@media(max-width:760px){.kpi-card{min-height:118px;padding:13px 14px}.kpi-v{font-size:34px}.kpi-title{font-size:13px}.kpi-ic{width:28px;height:28px}.kpi-sub{font-size:12px}}
+@media(max-width:420px){.overview-kpis{gap:10px}.kpi-card{padding:12px}.kpi-head{gap:7px}.kpi-title{font-size:12px}.kpi-v{font-size:30px}}
+@media(prefers-reduced-motion:reduce){.kpi-card{transition:none}.kpi-card:hover{transform:none}}
+/* Bigger, clearer date in the top bar (Dec review #9). */
+.portal-main>.top .clock{display:inline-flex;align-items:center;gap:7px;font-size:14px;font-weight:600;line-height:1.3;padding:8px 13px;color:#1f4a2c;background:#e8f1e3}
+.portal-main>.top .clock svg{flex:none;color:var(--brand)}
+@media(max-width:760px){.portal-main>.top .clock{font-size:13px;padding:0;background:none}}
+/* Curriculum: badge criteria always visible (Dec review #10). */
+.badge-criteria{padding:20px 22px}.badge-criteria>.ch{align-items:center;gap:12px;margin-bottom:6px}.badge-criteria .grp-ic{width:36px;height:36px}.badge-criteria h2{font-size:18px;margin:0}.badge-criteria .muted{margin:2px 0 0;font-size:13px}
+.badge-criteria .curriculum-rule-grid{padding:10px 0 4px;gap:22px}.badge-criteria .curriculum-rule-grid h3{font-size:15px;margin:6px 0}.badge-criteria>.note{margin:12px 0 0}
+.collection-criteria{display:flex;align-items:center;gap:7px;margin:0;padding:7px 12px;border-radius:999px;background:var(--cs);color:color-mix(in srgb,var(--c) 75%,#1b2a1f);font-size:12px;font-weight:600;line-height:1.4}.collection-criteria svg{flex:none}
+.collection-head{flex-wrap:wrap;row-gap:10px}
+.skill-criteria{display:block;margin:3px 0 8px;font-size:12px;color:#5d6f61}
+@media(max-width:760px){.badge-criteria{padding:16px}.badge-criteria .curriculum-rule-grid{grid-template-columns:1fr;gap:14px}.collection-criteria{border-radius:10px;align-items:flex-start}}
+/* Player profile: way back to the list it was opened from (Dec review #7). */
+.profile-back-row{padding:12px 22px 0}.profile-back-row .back-link{margin:0}
+@media(max-width:760px){.profile-back-row{padding:12px 17px 0}}
+/* Coaches and Venues cards (Dec review #13). */
+.people-grid{grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+.person-card{display:flex;flex-direction:column;gap:14px;padding:20px}
+.person-head{display:flex;align-items:center;gap:14px}
+.person-photo.av{width:72px;height:72px;flex:none;border-radius:50%;font-size:22px;font-weight:700;box-shadow:0 0 0 3px #fff,0 0 0 4px var(--line)}
+.person-photo .face-photo{width:100%;height:100%;object-fit:cover}
+.person-head h3{margin:3px 0 2px;font-size:17px;line-height:1.3}.person-head .coach-name{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}.person-head .coach-name:hover{color:var(--brand)}
+.person-head small{display:block;font-size:12px;line-height:1.4}
+.role-tag{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;padding:2px 8px;border-radius:999px;background:var(--info-soft);color:var(--info)}.role-tag.k-head{background:var(--t-star-soft);color:#8a6508}
+.person-facts{margin:0;display:grid;gap:8px;padding:12px 14px;border-radius:10px;background:#f6f8f3}
+.person-facts>div{display:grid;grid-template-columns:86px minmax(0,1fr);gap:10px;align-items:start}
+.person-facts dt{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:#5d6f61}.person-facts dt svg{color:var(--brand)}
+.person-facts dd{margin:0;font-size:13px;line-height:1.5;display:flex;flex-direction:column;gap:2px}
+.person-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.person-stats>div{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.person-stats b{font-family:var(--font-head);font-size:24px;line-height:1.1}
+.person-stats small{display:flex;align-items:center;gap:5px;font-size:11px;line-height:1.3;color:#5d6f61}.person-stats small svg{flex:none}
+.person-stats .is-att b,.person-stats .is-att small{color:var(--danger)}
+.person-card .coach-open{align-self:flex-start;margin-top:auto}
+.venue-card{padding:0;overflow:hidden;display:flex;flex-direction:column}
+.venue-cover{display:flex;align-items:center;gap:13px;padding:18px 18px 16px;background:linear-gradient(135deg,#e5f1e7,#f7faf3);border-bottom:1px solid var(--line);background-size:cover;background-position:center}
+.venue-cover.has-photo{min-height:120px;align-items:flex-end;color:#fff;background-color:#1f3a28;box-shadow:inset 0 -70px 60px -20px #0009}.venue-cover.has-photo .venue-ic{display:none}.venue-cover.has-photo small{color:#e6efe6}
+.venue-ic{display:grid;place-items:center;width:48px;height:48px;flex:none;border-radius:12px;background:#fff;color:var(--brand);box-shadow:inset 0 0 0 1px #cfe0d2}
+.venue-cover h3{margin:0;font-size:17px}.venue-cover small{font-size:12px;color:#5d6f61}
+.venue-body{display:flex;flex-direction:column;gap:14px;padding:16px 18px 18px;flex:1}
+.venue-section .eyebrow{display:block;margin-bottom:7px}
+.venue-coaches{display:flex;flex-wrap:wrap;gap:8px}
+.venue-coach{display:flex;align-items:center;gap:8px;padding:5px 10px 5px 5px;border:1px solid var(--line);border-radius:999px;background:#fff;font:inherit;color:var(--fg);cursor:pointer;text-align:left}.venue-coach:hover{border-color:var(--brand)}
+.venue-coach .av{width:30px;height:30px;font-size:11px;overflow:hidden}.venue-coach b{display:block;font-size:12px;line-height:1.2}.venue-coach small{display:block;font-size:10px;color:#6b7d6e}
+.venue-batches{list-style:none;margin:0;padding:0;display:grid;gap:5px}.venue-batches li{display:flex;gap:10px;font-size:13px;padding:7px 10px;border-radius:8px;background:#f6f8f3}.venue-batches b{min-width:56px}.venue-batches span{color:#4d5f51}
+.venue-card .person-stats{margin-top:auto}
+@media(max-width:760px){.people-grid{grid-template-columns:1fr}.person-card{padding:16px}.person-photo.av{width:60px;height:60px;font-size:19px}.person-head{flex-wrap:wrap}.person-head>.grow{min-width:0;flex:1}.person-facts>div{grid-template-columns:1fr;gap:3px}.person-stats b{font-size:21px}.venue-cover{flex-wrap:wrap}.venue-body{padding:14px 16px 16px}}
+/* Pagination, sortable columns, Full View (Dec review #6). */
+.pager{display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px;margin-top:14px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.pager-info{font-size:13px;color:#5d6f61;margin-right:auto}.pager-info b{color:var(--fg)}
+.pager-btns{display:flex;align-items:center;gap:4px}
+.pager-btn{min-width:34px;height:34px;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:#fff;font:inherit;font-size:13px;font-weight:600;color:var(--fg);cursor:pointer}
+.pager-btn:hover:not(:disabled){border-color:var(--brand);color:var(--brand)}.pager-btn.on{background:var(--brand);border-color:var(--brand);color:#fff}.pager-btn:disabled{opacity:.4;cursor:default}
+.pager-gap{padding:0 3px;color:#8a998c}
+.pager-mode{gap:6px}
+.plist-h .sort-h{display:inline-flex;align-items:center;gap:5px;padding:0;border:0;background:none;font:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit;cursor:pointer;text-align:left}
+.plist-h .sort-h span{font-size:9px;opacity:.55}.plist-h .sort-h.on{color:var(--brand)}.plist-h .sort-h.on span{opacity:1}.plist-h .sort-h:hover{color:var(--brand)}
+.insight-tools{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-bottom:12px;font-size:12px}
+.insight-dialog .pager{margin-top:12px}
+.planner-assigned-list>.pager{margin:12px 0 10px}
+@media(max-width:760px){.pager{padding:10px;gap:10px}.pager-info{flex-basis:100%}.pager-btns{flex:1}.pager-btn{min-width:36px;height:38px}.pager-mode{min-height:38px}}
+/* Tablet widths: keep the bigger date and the account menu on one line by showing the simulator as an icon. */
+@media(min-width:761px) and (max-width:1100px){.top .sim-btn{min-width:42px;min-height:42px;padding:0;justify-content:center}.top .sim-btn span{display:none}.portal-main>.top .clock{font-size:13px;padding:7px 11px}}
+/* Where Players Stand: three tiles a row on tablets, compact tiles on narrow phones, so counts stay on one line. */
+@media(min-width:761px) and (max-width:1100px){.overview-levels .dstats{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))!important}.overview-levels .dcard{min-height:64px;gap:8px;padding:8px}.overview-levels .level-art.lvl-shape{width:28px;height:28px}.overview-levels .lvl-shape .lvl.icon-only i{width:15px;height:15px}.overview-levels .level-copy small{font-size:12.5px}}
+@media(max-width:420px){.overview-levels .dcard{gap:7px;padding:8px}.overview-levels .level-art.lvl-shape{width:28px;height:28px}.overview-levels .lvl-shape .lvl.icon-only i{width:15px;height:15px}.overview-levels .level-copy small{font-size:12px}}

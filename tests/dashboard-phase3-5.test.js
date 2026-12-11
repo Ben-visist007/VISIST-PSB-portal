@@ -48,7 +48,7 @@ test('month-on-month change and level-up chart use recent months',()=>{
  const s=read(c,"(()=>{const st=state.students.find(s=>monthChange(s).cur>0);const m=monthChange(st);return {m,cur:skillAwards([st],'2026-11'),prev:skillAwards([st],'2026-10')}})()");
  assert.equal(s.m.diff,s.cur-s.prev);
  run(c,"ui.role='admin'");const html=run(c,'vOverview()');
- assert.equal((html.match(/class="levelup-col"/g)||[]).length,3);assert.match(html,/Badge pace/);assert.match(html,/class="face-strip"/);
+ assert.equal((html.match(/class="levelup-col"/g)||[]).length,3);assert.match(html,/Badge Pace/);assert.match(html,/class="face-strip"/);
 });
 
 test('coach profile shows joining date, venues, batches and monthly awards',()=>{
@@ -97,7 +97,7 @@ test('alerts list red flags and the agent answers with scoped, actionable lists'
 });
 
 test('phase 6: screens carry fewer words and keep details in tooltips',()=>{
- const c=load();run(c,"ui.role='admin';ui.view='students'");
+ const c=load();run(c,"ui.role='admin';ui.view='students';ui.full={players:true}");
  const html=run(c,'vStudents()'),rows=(html.match(/class="prow"/g)||[]).length;
  const words=html.replace(/<svg[\s\S]*?<\/svg>/g,' ').replace(/<[^>]+>/g,' ').split(/\s+/).filter(w=>/[A-Za-z]/.test(w)).length;
  assert(words/rows<12,`player rows average ${words/rows} words`);
@@ -126,7 +126,7 @@ test('Ask PSB answers about a player, a coach, venues, today’s teaching and th
 
 test('jumping from the overview offers a way back and shows the applied filter as a removable chip',()=>{
  const c=load();run(c,"ui.role='admin';ui.view='overview';markBack();ui.view='students';ui.filter='attention';ui.venueF='ind'");
- const html=run(c,'vStudents()');assert.match(html,/data-act="goBack">[\s\S]*Back to overview/);
+ const html=run(c,'vStudents()');assert.match(html,/data-act="goBack">[\s\S]*Back to Academy Dashboard/);
  assert.match(html,/aria-label="Remove filter: Needs attention"/);assert.match(html,/data-act="clearVenue" aria-label="Remove filter: Indiranagar"/);assert.match(html,/data-act="resetFilters"/);
  run(c,"ui.backTo=null");assert.doesNotMatch(run(c,'vStudents()'),/data-act="goBack"/);
  run(c,"ui.view='overview'");const ov=run(c,'vOverview()');
